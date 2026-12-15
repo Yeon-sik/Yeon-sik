@@ -4,24 +4,29 @@ GitHub 프로필 README(`Yeon-sik/Yeon-sik`)의 브랜드·애니메이션·생�
 
 ## 1. 방향
 
-- **그림 두 장으로 끝나는 프로필.** README는 LED 히어로(로고·마스코트 + 짧은 터미널 로그)와 SOMA 생태계 다이어그램, 그리고 저장소 링크 한 줄만 둔다. 설명 문단·표·배지·통계 카드는 두지 않는다.
-- **Retro-futuristic terminal × LED dot matrix.** 꺼져 있던 LED 보드가 왼쪽에서 오른쪽으로 한 번 켜지며 마스코트와 `YEONSIK` 로고가 나타나고, 같은 SVG 안의 터미널이 두 줄을 출력한 뒤 멈춘다.
+- **그림 세 장으로 끝나는 프로필.** README는 위에서부터 다음 세 그림과 저장소 링크 한 줄만 둔다. 설명 문단·표·배지·통계 카드는 두지 않는다.
+  1. 진돗개 마스코트 LED 패널
+  2. LED 히어로(로고 + 짧은 터미널 로그)
+  3. SOMA 생태계 다이어그램
+- **Retro-futuristic terminal × LED dot matrix.**
+  - 맨 위 패널에서 원본 앱 아이콘의 진돗개가 무작위 점등과 스캔 웨이브를 거쳐 나타난다.
+  - 그 아래 LED 보드가 왼쪽에서 오른쪽으로 한 번 켜지며 `YEONSIK` 로고를 띄운다.
+  - 같은 SVG 안의 터미널이 두 줄을 출력한 뒤 멈춘다.
 - **절제.** 네온 glow·그라데이션·이모지를 쓰지 않는다. 강조색은 마젠타 하나다.
 - **근거 우선.** 다이어그램의 소속·연동은 `profile.json`의 공개 근거 링크를 따른다. 열린 PR은 "in review"로만 표시한다.
 
 ## 2. 파일 구조
 
 ```text
-README.md                  profile:* 마커 안의 생성 블록 (hero, ecosystem)
-data/profile.json          터미널 문구·제품·연동·근거 링크·디자인 토큰·모션 타이밍 (유일한 편집 지점)
+README.md                  profile:* 마커 안의 생성 블록 (mascot, hero, ecosystem)
+data/profile.json          마스코트 이미지 경로·터미널 문구·제품·연동·근거 링크·디자인 토큰·모션 타이밍 (유일한 편집 지점)
 data/pixel-font.json       LED 로고 비트맵 폰트 (16행)
-data/mascot.txt            진돗개 마스코트 픽셀 맵 (30 x 36)
 scripts/generate-profile.py  결정적 생성기 (Python 표준 라이브러리만 사용)
 assets/hero-{dark,light}.svg          데스크톱 히어로 (애니메이션)
 assets/hero-mobile-{dark,light}.svg   600px 이하 화면용 히어로 (애니메이션)
 assets/hero-static.svg                애니메이션 없는 최종 프레임 (img 기본값)
 assets/ecosystem-{dark,light}.svg     SOMA 소속·데이터 연동 다이어그램 (정적)
-assets/mascot/                        원본 진돗개 이미지와 LED 도트 매트릭스 변환본 (9장 참고)
+assets/mascot/                        원본 진돗개 이미지와 LED 도트 매트릭스 변환본. README 맨 위 이미지 (9장 참고)
 scripts/generate-mascot.py            마스코트 변환기 (Pillow·NumPy, scripts/requirements-mascot.txt)
 previews/                             마스코트 비교 이미지·애니메이션 GIF
 ```
@@ -45,10 +50,12 @@ Dark 값은 브랜드 지정 팔레트를 그대로 쓴다. Light 값은 같은 
 
 ## 4. LED 보드와 마스코트
 
-- 보드는 140 x 40 셀 격자다. 꺼진 도트는 `<pattern>` 한 장으로 그리고, 켜지는 셀만 개별 `<rect>`로 둔다.
-- 로고 `YEONSIK`는 `pixel-font.json`의 글꼴(획 3셀, 높이 16셀)로 래스터화해 마스코트 오른쪽 영역 가운데에 둔다.
-- 마스코트는 공개 저장소 `Yeon-sik/COTEK`의 YEONSIK 앱 아이콘(`app-icon.png`, 흰색 진돗개 픽셀아트)을 30열 LED 격자에 맞게 손으로 다시 그렸다. 3/4 측면, 선 귀와 분홍 안쪽 귀, 쐐기형 주둥이와 코·혀, 마젠타 눈, 검은 목줄과 `Y` 이름표를 유지했다.
-- 마스코트 팔레트 키(`W S P M N K`)의 실제 색은 테마별로 `design.themes.<theme>.mascot`에 있다.
+- 히어로 보드는 140 x 24 셀 격자다. 꺼진 도트는 `<pattern>` 한 장으로 그리고, 켜지는 셀만 개별 `<rect>`로 둔다.
+- 로고 `YEONSIK`는 `pixel-font.json`의 글꼴(획 3셀, 높이 16셀, 폭 85셀)로 래스터화해 보드 한가운데에 둔다. 위아래에 4셀씩 꺼진 줄이 남는다.
+- 마스코트는 히어로 보드에서 빼고 README 맨 위의 별도 이미지로 옮겼다.
+  - 이미지는 `assets/mascot/dot-matrix-animated.svg`이고, 원본 앱 아이콘에서 직접 변환한 104 x 128 LED 패널이다(9장).
+  - 히어로 생성기는 이 파일을 그리지 않는다. `profile.json`의 `mascot.src`에 적힌 파일이 있는지 확인하고 README 블록만 만든다.
+- 예전 히어로 왼쪽의 30 x 36 손그림 픽셀 마스코트(`data/mascot.txt`)는 지웠다. 커밋 `4282ad9`까지의 Git 이력에 남아 있다.
 
 ## 5. 애니메이션 타임라인
 
@@ -57,11 +64,13 @@ Dark 값은 브랜드 지정 팔레트를 그대로 쓴다. Light 값은 같은 
 | 시간 (s) | 단계 | 구현 |
 | --- | --- | --- |
 | 0.00–0.40 | 전원 | 패널과 꺼진 도트 격자가 나타난다(`in`) |
-| 0.30–1.36 | 점등 스윕 | 켜질 셀이 자기 열에 스윕이 닿는 순간 0.16초 동안 켜진다. 열 위치만으로 지연이 정해지고 무작위 요소는 없다 |
+| 0.30–1.20 | 점등 스윕 | 스윕은 보드 전체 폭을 0.3–1.2초에 지난다. 로고 셀은 자기 열에 스윕이 닿는 순간(0.48–1.02초) 0.16초 동안 켜진다. 열 위치만으로 지연이 정해지고 무작위 요소는 없다 |
 | 1.30–2.74 | 터미널 | 명령 2개는 글자 단위로 타이핑(`ty`, ≤0.4s), 출력은 줄 단위로 한 번에 인쇄(`p`) |
 | 2.74– | 정지 | 모든 내용 유지. 마지막 프롬프트의 커서만 깜빡인다 |
 
 프로필 전체가 사라졌다 다시 나타나는 반복은 없다.
+
+맨 위 마스코트는 별도 SVG라 같은 시각에 따로 재생된다. 0–1.8초에 점등하고 멈추며 단계는 9장에 있다. 마스코트가 1.8초에 완성되고, 그 아래 로고는 1.2초에, 터미널은 2.74초에 끝난다.
 
 ## 6. 견고성 규칙
 
@@ -72,6 +81,12 @@ Dark 값은 브랜드 지정 팔레트를 그대로 쓴다. Light 값은 같은 
 - **금지 요소.** `<script>`, `foreignObject`, 외부 URL 참조, `@import`를 생성기 검사가 거부한다.
 
 ## 7. 테마·화면 크기 전달
+
+마스코트는 `<p align="center">` 안의 `<img>` 하나(폭 400)이며 `<picture>`를 쓰지 않는다. 이유는 다음과 같다.
+- LED 패널(`#050608`)은 라이트 모드에서도 어두운 전광판으로 보이는 것이 의도다. 흰 진돗개는 밝은 패널 위에서 보이지 않는다.
+- reduced motion은 SVG 안에서 처리한다.
+
+폭 400에서 셀 간격이 화면상 약 3.7px라 LED 격자가 보인다. 그보다 좁은 모바일 화면에서는 README 폭에 맞춰 줄어든다.
 
 README는 `<picture>`로 네 가지 히어로 중 하나를 고른다.
 
@@ -95,7 +110,7 @@ README는 `<picture>`로 네 가지 히어로 중 하나를 고른다.
 | 색 | `profile.json` → `design.themes` |
 | 속도·타이밍 | `profile.json` → `design.motion` |
 | 로고 | `identity.brand` (필요한 글리프가 `pixel-font.json`에 없으면 생성 실패) |
-| 마스코트 | `data/mascot.txt` |
+| 마스코트 | 이미지 경로·표시 폭·대체 텍스트는 `profile.json` → `mascot`. 그림 자체는 `scripts/generate-mascot.py`로 다시 만든다(9장) |
 
 수정 후:
 
@@ -110,7 +125,7 @@ python scripts/generate-profile.py --check
 
 ## 9. 마스코트 LED 도트 매트릭스
 
-히어로 보드 안의 30 x 36 마스코트(`data/mascot.txt`)는 손으로 다시 그린 저해상도 픽셀 맵이다. 이를 원본 이미지에서 직접 변환한 고밀도 LED 버전으로 바꿀 수 있도록 `assets/mascot/`에 따로 준비했다. README와 히어로는 아직 바꾸지 않았다.
+README 맨 위의 진돗개는 원본 앱 아이콘을 고밀도 LED 도트 매트릭스로 직접 변환한 것이다. 예전에는 히어로 보드 안에 손으로 다시 그린 30 x 36 픽셀 맵을 썼다.
 
 ### 원본
 
@@ -209,15 +224,11 @@ python scripts/generate-mascot.py --check
 
 같은 원본·설정·라이브러리 버전이면 같은 SVG 바이트가 나온다. 이 생성기는 Pillow·NumPy가 필요해 프로필 생성기(표준 라이브러리만 사용)와 분리했다. 결과 SVG는 커밋해 두므로 GitHub 표시에는 Python이 필요 없다.
 
-### 교체 방법 (README에는 아직 적용하지 않음)
+### README 연결
 
-단독 이미지로 쓸 때:
+`profile.json`의 `mascot` 항목(`src`, `width`, `alt`)으로 `generate-profile.py`가 README 맨 위 `profile:mascot` 블록을 만든다. 다른 시안(예: 96행, 정적 SVG)으로 바꿀 때는 `src`만 바꾸고 프로필 생성기를 다시 실행한다.
 
-```html
-<img src="./assets/mascot/dot-matrix-animated.svg" width="360" alt="YEONSIK Jindo mascot as an LED dot matrix">
-```
-
-히어로 LED 보드 안의 마스코트를 바꾸려면 보드 전체를 더 촘촘한 격자로 바꾸거나, 마스코트 영역만 별도 패널로 나눠야 한다. 현재 보드는 셀 간격 8에 마스코트 36행이다.
+마스코트 그림을 다시 만든 뒤에도 프로필 생성기는 다시 실행하지 않아도 된다. README는 파일 경로만 가리키기 때문이다.
 
 ## 10. 공개 정보 원칙
 

@@ -13,17 +13,23 @@ YEONSIK GitHub 프로필 README 저장소의 구조·결정·검증 방법을 �
 ## 2. 시스템 아키텍처
 
 ```text
-data/profile.json ─┐
-data/pixel-font.json ─┼─> scripts/generate-profile.py ─┬─> assets/hero-*.svg (LED 보드 + 터미널, 한 타임라인)
-data/mascot.txt ───┘      (무작위 없음, 표준 라이브러리)  ├─> assets/ecosystem-*.svg (소속 프레임 + 데이터 계약 화살표)
-                                                        └─> README.md의 profile:hero / profile:ecosystem 블록
-README.md ── <picture> ─> GitHub가 테마·화면 폭에 맞는 SVG 선택
+assets/mascot/original.png ─> scripts/generate-mascot.py ─> assets/mascot/*.svg (LED 진돗개, 시드 고정)
+                              (Pillow·NumPy, 로컬 실행)          │ 경로만 참조
+data/profile.json ──┐                                            v
+data/pixel-font.json ┴─> scripts/generate-profile.py ─┬─> assets/hero-*.svg (LED 로고 보드 + 터미널, 한 타임라인)
+                         (무작위 없음, 표준 라이브러리) ├─> assets/ecosystem-*.svg (소속 프레임 + 데이터 계약 화살표)
+                                                       └─> README.md의 profile:mascot / hero / ecosystem 블록
+README.md ── <img> 마스코트 + <picture> 히어로·다이어그램 ─> GitHub가 테마·화면 폭에 맞는 SVG 선택
 docs Intro / Detail ─> tracked validator / dry run ─> canonical main + guarded dispatch ─> Notion mirror
 ```
 
-README에는 히어로, 생태계 다이어그램, 저장소 링크 한 줄만 있다. 설명 문단과 표는 두지 않는다.
+README에는 위에서부터 다음 세 그림과 저장소 링크 한 줄만 있다. 설명 문단과 표는 두지 않는다.
 
-마스코트 변환기 `scripts/generate-mascot.py`는 `assets/mascot/original.png`(COTEK 앱 아이콘 원본)를 LED 도트 매트릭스 SVG 시안과 `previews/` 비교 이미지로 바꾼다. Pillow·NumPy가 필요해 프로필 생성기와 분리했고, README에는 아직 연결하지 않았다. 자세한 내용은 [디자인 노트](./DESIGN.md) 9장에 있다.
+1. 진돗개 마스코트 LED 패널
+2. 히어로
+3. 생태계 다이어그램
+
+마스코트 변환기 `scripts/generate-mascot.py`는 `assets/mascot/original.png`(COTEK 앱 아이콘 원본)를 LED 도트 매트릭스 SVG 시안과 `previews/` 비교 이미지로 바꾼다. Pillow·NumPy가 필요해 프로필 생성기와 분리했다. 프로필 생성기는 `profile.json`의 `mascot.src` 경로만 README에 넣는다. 자세한 내용은 [디자인 노트](./DESIGN.md) 9장에 있다.
 
 ## 3. 데이터 모델과 불변식
 
@@ -48,11 +54,16 @@ README에는 히어로, 생태계 다이어그램, 저장소 링크 한 줄만 �
 
 제품 정보를 바꿀 때 SVG 요소를 직접 고치지 않는다. 생성기는 난수·시계·네트워크·외부 폰트를 쓰지 않아 같은 입력에서 같은 바이트를 만든다. 동적 통계용 GitHub Actions·외부 서버는 두지 않는다.
 
-### 결정 4. 기존 마스코트 재사용
+### 결정 4. 원본 마스코트를 별도 LED 패널로
 
-공개 저장소 `Yeon-sik/COTEK`의 YEONSIK 앱 아이콘(흰색 진돗개 픽셀아트)을 30 x 36 LED 격자에 맞게 다시 그렸다. 자동 축소는 귀·주둥이가 뭉개져 손으로 정리한 픽셀 맵을 원본으로 둔다.
+공개 저장소 `Yeon-sik/COTEK`의 YEONSIK 앱 아이콘(흰색 진돗개 픽셀아트)을 마스코트로 쓴다.
 
-### 결정 5. 글을 줄이고 그림 두 장만 남김
+- **처음:** 히어로 보드 안의 30 x 36 격자에 손으로 다시 그렸다. 그 크기로 자동 축소하면 귀·주둥이가 뭉개졌기 때문이다.
+- **지금:** 원본을 104 x 128 LED 격자로 직접 변환해 README 맨 위 별도 패널로 옮겼다. 이 크기에서는 눈매·코·입선이 남아 손으로 다시 그릴 필요가 없다. 히어로 보드에는 로고만 남겨 진돗개가 두 번 나오지 않게 했다.
+
+손그림 픽셀 맵은 커밋 `4282ad9`까지의 이력에 남아 있다.
+
+### 결정 5. 글을 줄이고 그림만 남김
 
 처음 개편본은 About·연동 제품 상세·기술 스택·개발 원칙·선별 프로젝트를 모두 Markdown으로 담고, 히어로도 노이즈·흩어진 픽셀 수렴·6개 명령 로그를 보여 줬다. 검토 결과 프로필이 너무 복잡하다는 판단에 따라 히어로는 점등 스윕 한 번과 2개 명령으로, 본문은 SOMA 다이어그램 하나로 줄였다. 이전 내용은 커밋 `5ee607d`의 Git 이력에 남아 있다.
 
