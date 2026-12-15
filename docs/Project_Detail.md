@@ -15,18 +15,22 @@ YEONSIK GitHub 프로필 README 저장소의 구조·결정·검증 방법을 �
 ```text
 data/profile.json ─┐
 data/pixel-font.json ─┼─> scripts/generate-profile.py ─┬─> assets/hero-*.svg (LED 보드 + 터미널, 한 타임라인)
-data/mascot.txt ───┘      (seed 고정, 표준 라이브러리)    ├─> assets/ecosystem-*.svg (소속 프레임 + 데이터 계약 화살표)
-                                                        ├─> assets/mascot.svg
-                                                        └─> README.md의 profile:* 블록
+data/mascot.txt ───┘      (무작위 없음, 표준 라이브러리)  ├─> assets/ecosystem-*.svg (소속 프레임 + 데이터 계약 화살표)
+                                                        └─> README.md의 profile:hero / profile:ecosystem 블록
 README.md ── <picture> ─> GitHub가 테마·화면 폭에 맞는 SVG 선택
 docs Intro / Detail ─> tracked validator / dry run ─> canonical main + guarded dispatch ─> Notion mirror
 ```
 
+README에는 히어로, 생태계 다이어그램, 저장소 링크 한 줄만 있다. 설명 문단과 표는 두지 않는다.
+
+마스코트 변환기 `scripts/generate-mascot.py`는 `assets/mascot/original.png`(COTEK 앱 아이콘 원본)를 LED 도트 매트릭스 SVG 시안과 `previews/` 비교 이미지로 바꾼다. Pillow·NumPy가 필요해 프로필 생성기와 분리했고, README에는 아직 연결하지 않았다. 자세한 내용은 [디자인 노트](./DESIGN.md) 9장에 있다.
+
 ## 3. 데이터 모델과 불변식
 
-- 제품 항목은 브랜드명·이전 이름·저장소·문제·역할·플랫폼·소속 상태·검증 상태·근거 링크를 가진다.
-- 소속 상태는 `confirmed`(main 문서에 명시) 또는 `pending`(열린 PR에만 있음)이다. 독립 제품은 `relation`과 근거 링크로 연동 관계만 적는다.
-- 연동(`integrations`)은 출발·도착 제품, 계약 이름, 이동하는 데이터, 검증 상태, 근거를 가진다.
+- 제품 항목은 브랜드명·분류·저장소·플랫폼과, SOMA 제품이면 소속 상태와 근거 링크, 독립 제품이면 연동 근거 링크를 가진다.
+- 소속 상태는 `confirmed`(main 문서에 명시) 또는 `pending`(열린 PR에만 있음)이다. `pending`은 다이어그램에서 점선 카드와 "rebrand in review"로 그린다.
+- 연동(`integrations`)은 출발·도착 제품, 계약 이름, 근거 링크를 가진다.
+- 터미널 문구(`terminal.blocks`)는 데스크톱·모바일이 같은 줄을 쓰며, 한 줄이 모바일 45열을 넘으면 생성이 실패한다.
 - 저장소 링크는 현재 이름을 쓰고 리다이렉트에 의존하지 않는다. 기술 식별자·계약 이름은 브랜드명으로 바꾸지 않는다.
 - 사용자 수·성능·정확도·수익을 근거 없이 추가하지 않는다. 개인 연락처·credential·local path를 넣지 않는다.
 
@@ -34,7 +38,7 @@ docs Intro / Detail ─> tracked validator / dry run ─> canonical main + guard
 
 ### 결정 1. 히어로와 터미널을 한 SVG에 통합
 
-별도 이미지는 로딩·캐시 시점이 달라 연출이 어긋난다. 한 SVG의 CSS 애니메이션은 같은 문서 타임라인을 공유한다. 클릭할 링크와 상세 설명은 접근성을 위해 Markdown에 둔다.
+별도 이미지는 로딩·캐시 시점이 달라 연출이 어긋난다. 한 SVG의 CSS 애니메이션은 같은 문서 타임라인을 공유한다. 클릭할 저장소 링크는 다이어그램 아래 Markdown 한 줄로 둔다.
 
 ### 결정 2. 기본 상태를 최종 상태로
 
@@ -42,18 +46,22 @@ docs Intro / Detail ─> tracked validator / dry run ─> canonical main + guard
 
 ### 결정 3. 데이터와 표현 분리, 결정적 생성
 
-제품 설명을 바꿀 때 SVG 요소를 직접 고치지 않는다. 생성기는 seed 고정 난수만 쓰고 시계·네트워크·외부 폰트를 쓰지 않아 같은 입력에서 같은 바이트를 만든다. 동적 통계용 GitHub Actions·외부 서버는 두지 않는다.
+제품 정보를 바꿀 때 SVG 요소를 직접 고치지 않는다. 생성기는 난수·시계·네트워크·외부 폰트를 쓰지 않아 같은 입력에서 같은 바이트를 만든다. 동적 통계용 GitHub Actions·외부 서버는 두지 않는다.
 
 ### 결정 4. 기존 마스코트 재사용
 
 공개 저장소 `Yeon-sik/COTEK`의 YEONSIK 앱 아이콘(흰색 진돗개 픽셀아트)을 30 x 36 LED 격자에 맞게 다시 그렸다. 자동 축소는 귀·주둥이가 뭉개져 손으로 정리한 픽셀 맵을 원본으로 둔다.
 
+### 결정 5. 글을 줄이고 그림 두 장만 남김
+
+처음 개편본은 About·연동 제품 상세·기술 스택·개발 원칙·선별 프로젝트를 모두 Markdown으로 담고, 히어로도 노이즈·흩어진 픽셀 수렴·6개 명령 로그를 보여 줬다. 검토 결과 프로필이 너무 복잡하다는 판단에 따라 히어로는 점등 스윕 한 번과 2개 명령으로, 본문은 SOMA 다이어그램 하나로 줄였다. 이전 내용은 커밋 `5ee607d`의 Git 이력에 남아 있다.
+
 ## 5. 테스트와 검증 전략
 
 | 검사 | 결과 | 근거·환경과 한계 |
 | --- | --- | --- |
-| 재현성·유효성 | 통과 | `python scripts/generate-profile.py --check`: 9개 결과물 일치, SVG XML 파싱, `<script>`·`foreignObject`·외부 URL 없음. |
-| 애니메이션 프레임 | 확인 | Chromium(Playwright)에서 `document.getAnimations()`를 멈춰 0.1–5초 프레임 캡처. 유한 애니메이션 종료 3.88초. |
+| 재현성·유효성 | 통과 | `python scripts/generate-profile.py --check`: 8개 결과물 일치, SVG XML 파싱, `<script>`·`foreignObject`·외부 URL 없음. |
+| 애니메이션 프레임 | 확인 | Chromium(Playwright)에서 `document.getAnimations()`를 멈춰 0.1–5초 프레임 캡처. 유한 애니메이션 종료 2.74초. |
 | `<img>` 렌더링 | 확인 | GitHub와 같은 `<img>`/`<picture>` 문맥에서 다크·라이트·모바일 최종 화면 확인. |
 | reduced motion·fallback | 확인 | reduced motion에서 애니메이션 0개·첫 프레임 최종 화면, `hero-static.svg` 애니메이션 0개. |
 | 링크·공개 여부 | 확인 | README의 외부 링크 HTTP 상태와 언급한 저장소의 공개 여부를 조회. |
@@ -81,9 +89,9 @@ node .github/project-docs/sync-project-docs-to-notion.mjs --config project-docs.
 
 ## 7. 한계, 기술 부채, 다음 단계
 
-- 프로필은 상태 소개이며 각 제품의 최신 release 보증이 아니다.
-- COTEK의 SOMA 리브랜드 PR이 병합되면 소속 상태를 갱신한다. 제품 문서가 바뀌면 `profile.json`의 상태 문구와 감사 날짜를 함께 갱신한다.
-- 생태계 다이어그램은 모바일에서 작다. 필요하면 세로형 변형을 추가한다.
+- 프로필은 제품 지도이며 각 제품의 최신 release 보증이 아니다.
+- COTEK의 SOMA 리브랜드 PR이 병합되면 소속 상태를 갱신한다. 제품 이름·플랫폼·연동이 바뀌면 `profile.json`과 감사 날짜를 함께 갱신한다.
+- 생태계 다이어그램은 모바일에서 글자가 작고, README에 같은 정보를 담은 본문이 없다. 필요하면 세로형 모바일 변형을 추가한다.
 - Safari·Firefox와 GitHub 모바일 앱 렌더링은 직접 확인하지 않았다.
 
 ## 8. 근거와 관련 문서

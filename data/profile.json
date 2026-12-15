@@ -1,6 +1,6 @@
 {
   "$comment": "Public, evidence-backed profile data. Edit this file, then run: python scripts/generate-profile.py",
-  "schema_version": 1,
+  "schema_version": 2,
   "audit": {
     "date": "2026-12-16",
     "timezone": "Asia/Seoul",
@@ -8,67 +8,34 @@
     "scope": "Public repositories and their default branches only. Open pull requests are reported as open, never as shipped."
   },
   "identity": {
-    "brand": "YEONSIK",
-    "handle": "yeonsik",
-    "role": "CS student",
-    "mission": "software for problems I actually run into",
-    "led_tagline": "SOFTWARE FOR REAL LIFE",
-    "headline": "Computer Science student building software around problems I actually run into.",
-    "about": [
-      "I build local-first apps and personal data systems: records stay on the device first, sync is an explicit boundary, and every shared value has a versioned contract and a single owner.",
-      "Most of that work now lives under **SOMA**, a personal software ecosystem, plus two independent tools that connect to it."
-    ],
-    "ai_statement": "I use AI actively to implement and review. Generated code and AI inferences are where verification starts, not a substitute for it: source evidence, tests and observed behavior decide what I claim.",
-    "learning": [
-      "Making local-first data, account sync and cross-app data contracts reliable.",
-      "Verifying OCR and mobile workflows with real documents, real devices and remote services."
+    "brand": "YEONSIK"
+  },
+  "terminal": {
+    "$comment": "Shown under the LED board. Output parts are [text, style]; styles: name, out, dim, accent. Every line must fit the mobile layout (45 columns).",
+    "blocks": [
+      {"cmd": "whoami", "out": [[["yeonsik", "name"], [" · CS student · software for real life", "out"]]]},
+      {"cmd": "cat ~/focus", "out": [[["local-first · personal data · cross-platform", "dim"]]]}
     ]
   },
-  "focus": [
-    {"keyword": "Local-first software", "evidence": "Local snapshot or on-device database first; sync is opt-in.", "repos": ["COTEK", "TERON", "ChartReminder"]},
-    {"keyword": "Mobile & desktop applications", "evidence": "Android, iOS host and Windows desktop apps.", "repos": ["TERON", "PARSE", "COTEK"]},
-    {"keyword": "Personal data systems", "evidence": "Workout, meal, body, note, task and price records.", "repos": ["TERON", "COTEK", "PRIC"]},
-    {"keyword": "Cross-platform engineering", "evidence": "Kotlin Multiplatform core shared with a SwiftUI host; Tauri desktop shell.", "repos": ["TERON", "COTEK"]},
-    {"keyword": "Data extraction & integration", "evidence": "Korean OCR with human review, versioned JSON hand-off.", "repos": ["PARSE", "PRIC"]},
-    {"keyword": "Evidence-driven development", "evidence": "READMEs separate implemented, tested, device-verified and deployed.", "repos": ["TERON", "PARSE", "notion-project-docs"]},
-    {"keyword": "AI-assisted software engineering", "evidence": "Repository-level agent instructions and review gates.", "repos": ["TERON", "PRIC", "PARSE", "notion-project-docs"]}
-  ],
   "ecosystem": {
     "name": "SOMA",
     "label": "Personal Ecosystem",
-    "summary": "SOMA is the umbrella for my personal products. Each product owns its own records and contracts; what connects them today is explicit and versioned, not a single shared platform.",
     "products": [
       {
         "id": "TERON",
         "brand": "TERON",
-        "spoken": "테론",
         "category": "Fitness",
-        "formerly": "FitnessApp",
         "repo": "Yeon-sik/TERON",
-        "problem": "Detailed workout and meal records should not depend on a network connection or on another app's schema.",
-        "role": "Logs strength and cardio sessions, meals, supplements and body progress, local-first, with canonical exercise and product identities.",
         "platforms": ["Android", "iOS"],
-        "platform_detail": "Android (Compose, Room) · iOS SwiftUI host on a Kotlin Multiplatform core",
-        "membership": {"status": "confirmed", "note": "Declared in the main-branch README.", "evidence": "https://github.com/Yeon-sik/TERON#readme"},
-        "status": "Android tests, emulator instrumentation and iOS Simulator checks run in CI; an iPhone sideload build was confirmed by the owner. Release signing and cross-device sync are not verified yet.",
-        "evidence": "https://github.com/Yeon-sik/TERON#current-verification",
-        "term": {"desc": "workouts, meals & body progress", "platforms": "android · ios (kmp)", "desc_mobile": "workouts · meals · body", "platforms_mobile": "android · ios (kmp)"}
+        "membership": {"status": "confirmed", "evidence": "https://github.com/Yeon-sik/TERON#readme"}
       },
       {
         "id": "COTEK",
         "brand": "COTEK",
-        "spoken": "코텍",
         "category": "Personal OS",
-        "formerly": "Personal OS",
         "repo": "Yeon-sik/COTEK",
-        "problem": "Notes, tasks and records scattered across apps, and sync that can overwrite local edits.",
-        "role": "Local-first personal OS for notes, tasks, schedules and fitness summaries: local snapshot storage with optional Supabase sync.",
         "platforms": ["Windows"],
-        "platform_detail": "Windows desktop (Tauri v2 + Rust shell, React + TypeScript UI)",
-        "membership": {"status": "pending", "note": "The SOMA/COTEK rebrand is an open pull request; the main branch still uses the Personal OS name.", "evidence": "https://github.com/Yeon-sik/COTEK/pull/53"},
-        "status": "Type check, tests, web build and cargo check/test pass in CI on main. Installed-binary desktop behavior and multi-device sync still need manual verification.",
-        "evidence": "https://github.com/Yeon-sik/COTEK/blob/main/docs/RELEASE_READINESS.md",
-        "term": {"desc": "personal OS: notes, tasks & records", "platforms": "windows (tauri)", "desc_mobile": "personal OS · notes · tasks", "platforms_mobile": "windows (tauri)"}
+        "membership": {"status": "pending", "evidence": "https://github.com/Yeon-sik/COTEK/pull/53"}
       }
     ]
   },
@@ -76,167 +43,40 @@
     {
       "id": "PRIC",
       "brand": "PRIC",
-      "spoken": "프릭",
       "category": "Price tracking",
-      "formerly": "PriceTrace",
       "repo": "Yeon-sik/PRIC",
-      "problem": "Similar product names get merged into one identity, which breaks price comparison and every app that links to it.",
-      "role": "Explores prices observed on receipts and official channel listings, each with its source, observation date and identity evidence.",
       "platforms": ["Web", "Android"],
-      "platform_detail": "Web (Next.js static export on GitHub Pages) · Android shell (Capacitor)",
-      "relation": "Independent, general-purpose service that integrates with SOMA.",
-      "relation_evidence": "https://github.com/Yeon-sik/PRIC#readme",
-      "site": "https://yeon-sik.github.io/PRIC/",
-      "status": "Static site deployed to GitHub Pages from main. Receipt prices are past observations, not live store prices; remote auth, RPC and admin flows are verified separately.",
-      "evidence": "https://github.com/Yeon-sik/PRIC#배포와-검증-범위",
-      "term": {"desc": "receipt prices & product identity", "platforms": "web · android", "desc_mobile": "receipt prices · product ids", "platforms_mobile": "web · android", "links": "soma"}
+      "relation_evidence": "https://github.com/Yeon-sik/PRIC#readme"
     },
     {
       "id": "PARSE",
       "brand": "PARSE",
-      "spoken": "파스",
       "category": "Data extraction",
-      "formerly": "OCR-App",
       "repo": "Yeon-sik/PARSE",
-      "problem": "OCR text or an AI correction alone cannot establish a purchase or a nutrition fact.",
-      "role": "Capture, Korean OCR and field-by-field review against the source page, then a versioned JSON hand-off to the app that owns the data.",
       "platforms": ["Android", "Desktop"],
-      "platform_detail": "Android (Compose, Room, ML Kit) · desktop review console (Compose Desktop)",
-      "relation": "Independent extraction and review app that integrates with SOMA products and PRIC.",
-      "relation_evidence": "https://github.com/Yeon-sik/PARSE#readme",
-      "status": "JVM CI passes on main; unit tests, lint and APK builds are recorded. Real-receipt accuracy and live remote saves are not verified yet.",
-      "evidence": "https://github.com/Yeon-sik/PARSE#현재-증거-경계",
-      "term": {"desc": "OCR extraction with human review", "platforms": "android · desktop", "desc_mobile": "OCR extraction + review", "platforms_mobile": "android · desktop", "links": "soma, pric"}
+      "relation_evidence": "https://github.com/Yeon-sik/PARSE#readme"
     }
   ],
   "integrations": [
-    {"from": "TERON", "to": "COTEK", "label": "workout summary v2", "detail": "TERON publishes only completed-workout summaries (Fitness Summary Projection v2); COTEK reads them. Detailed sets, meals and routes stay in TERON.", "status": "Contract in source; cross-device behavior needs project-level verification.", "evidence": "https://github.com/Yeon-sik/TERON#three-external-connection-boundaries"},
-    {"from": "PRIC", "to": "TERON", "label": "product identity", "detail": "TERON reads exact PRIC product identities for nutrition linking and never replaces them with name guesses.", "status": "Read/configuration boundary; PRIC migrations are not owned by TERON.", "evidence": "https://github.com/Yeon-sik/TERON#three-external-connection-boundaries"},
-    {"from": "PARSE", "to": "PRIC", "label": "receipt.v2 · purchase v4", "detail": "Reviewed receipts are exported as receipt.v2 JSON; a separate purchase v4 adapter targets PRIC's RPC.", "status": "receipt.v2 is local export/share; live RPC and RLS are not verified.", "evidence": "https://github.com/Yeon-sik/PARSE#현재-증거-경계"},
-    {"from": "PARSE", "to": "TERON", "label": "nutrition label", "detail": "Reviewed nutrition labels are saved as the user's private foods in TERON's nutrition database.", "status": "Implemented with fake-HTTP tests; the live connection is not verified.", "evidence": "https://github.com/Yeon-sik/PARSE#현재-증거-경계"}
+    {"from": "TERON", "to": "COTEK", "label": "workout summary v2", "evidence": "https://github.com/Yeon-sik/TERON#three-external-connection-boundaries"},
+    {"from": "PRIC", "to": "TERON", "label": "product identity", "evidence": "https://github.com/Yeon-sik/TERON#three-external-connection-boundaries"},
+    {"from": "PARSE", "to": "PRIC", "label": "receipt.v2 · purchase v4", "evidence": "https://github.com/Yeon-sik/PARSE#현재-증거-경계"},
+    {"from": "PARSE", "to": "TERON", "label": "nutrition label", "evidence": "https://github.com/Yeon-sik/PARSE#현재-증거-경계"}
   ],
-  "stack": [
-    {"area": "Languages", "items": [
-      {"name": "Kotlin", "repos": ["TERON", "PARSE"]},
-      {"name": "TypeScript", "repos": ["COTEK", "PRIC", "ChartReminder"]},
-      {"name": "Rust", "repos": ["COTEK", "ChartReminder"]},
-      {"name": "Java", "repos": ["The-Binding-of-Boogi", "TERON"]},
-      {"name": "Swift", "repos": ["TERON"]},
-      {"name": "Python", "repos": ["yeonsam_bot", "steam-discord-patch-alerts"]},
-      {"name": "JavaScript", "repos": ["Tool-Page", "notion-project-docs"]},
-      {"name": "SQL", "repos": ["COTEK", "TERON", "PRIC"]}
-    ]},
-    {"area": "Mobile", "items": [
-      {"name": "Jetpack Compose", "repos": ["TERON", "PARSE"]},
-      {"name": "Room", "repos": ["TERON", "PARSE"]},
-      {"name": "Kotlin Multiplatform", "repos": ["TERON"]},
-      {"name": "SwiftUI", "repos": ["TERON"]},
-      {"name": "ML Kit (document scanner, Korean text)", "repos": ["PARSE"]},
-      {"name": "Capacitor", "repos": ["PRIC"]}
-    ]},
-    {"area": "Desktop", "items": [
-      {"name": "Tauri v2", "repos": ["COTEK", "ChartReminder"]},
-      {"name": "Compose Desktop", "repos": ["PARSE"]},
-      {"name": "Java Swing / AWT", "repos": ["The-Binding-of-Boogi"]}
-    ]},
-    {"area": "Web", "items": [
-      {"name": "React", "repos": ["COTEK", "PRIC", "ChartReminder"]},
-      {"name": "Next.js (static export)", "repos": ["PRIC"]},
-      {"name": "Vite", "repos": ["COTEK", "ChartReminder"]},
-      {"name": "Tailwind CSS", "repos": ["COTEK"]},
-      {"name": "Canvas, Web Audio, Web Workers", "repos": ["Tool-Page"]}
-    ]},
-    {"area": "Backend & Data", "items": [
-      {"name": "Supabase (Auth, Postgres, Realtime, RLS, RPC)", "repos": ["COTEK", "TERON", "PRIC"]},
-      {"name": "SQLite", "repos": ["ChartReminder", "The-Binding-of-Boogi", "yeonsam_bot"]},
-      {"name": "Versioned JSON data contracts", "repos": ["PARSE", "PRIC", "TERON"]},
-      {"name": "Zod", "repos": ["PRIC"]}
-    ]},
-    {"area": "Infrastructure & Tooling", "items": [
-      {"name": "GitHub Actions (CI, Pages deploys)", "repos": ["TERON", "PARSE", "PRIC", "COTEK"]},
-      {"name": "Gradle", "repos": ["TERON", "PARSE"]},
-      {"name": "Vitest", "repos": ["COTEK", "PRIC"]},
-      {"name": "Playwright", "repos": ["PRIC", "Tool-Page"]},
-      {"name": "Docker", "repos": ["yeonsam_bot", "The-Binding-of-Boogi"]},
-      {"name": "Coding agents with repo-level instructions", "repos": ["TERON", "PRIC", "PARSE", "notion-project-docs"]}
-    ]}
-  ],
-  "terminal_stack": ["kotlin", "typescript", "rust", "java", "swift", "python"],
-  "terminal_stack_more": ["compose", "kmp", "react", "tauri", "supabase"],
-  "principles": {
-    "pipeline": ["Problem", "Requirements", "Domain Model", "System Boundaries", "Implementation", "Verification", "Documentation"],
-    "statement": "AI output is where verification starts, not where it ends.",
-    "items": [
-      {"title": "Local data first", "text": "Records are written on the device before any network call; sync is a separate, explicit boundary.", "repos": ["COTEK", "TERON"]},
-      {"title": "Identity is never guessed", "text": "Products, exercises and brands link by exact IDs. Ambiguity fails closed instead of merging by name.", "repos": ["PRIC", "TERON", "PARSE"]},
-      {"title": "People confirm what machines extract", "text": "OCR and AI suggestions are applied one by one by the user; nothing is marked verified automatically.", "repos": ["PARSE"]},
-      {"title": "Contracts are versioned and owned", "text": "Shared data moves through named, versioned contracts with a single owning product.", "repos": ["PARSE", "PRIC", "TERON"]},
-      {"title": "Claims follow evidence", "text": "Docs keep implemented, tested, device-verified and deployed apart, and say what is still unverified.", "repos": ["TERON", "PARSE", "notion-project-docs"]}
-    ]
-  },
-  "projects": [
-    {"name": "The Binding of Boogi", "repo": "Yeon-sik/The-Binding-of-Boogi", "what": "Two-player online co-op dungeon game. Client–server over TLS 1.3 with server certificate pinning, a protocol-version handshake and a 45-second reconnect grace.", "stack": "Java · Swing/AWT · SQLite", "status": "Windows build v1.0.2 released", "link": "https://github.com/Yeon-sik/The-Binding-of-Boogi/releases/latest"},
-    {"name": "ChartReminder", "repo": "Yeon-sik/ChartReminder", "what": "Windows app that replays how an investment rule would have played out, day by day, across up to three assets on a normalized market calendar.", "stack": "Tauri 2 · React 19 · Rust · SQLite", "status": "Source and docs; no packaged release", "link": null},
-    {"name": "Tool Page", "repo": "Yeon-sik/Tool-Page", "what": "Image, GIF, PDF, PPTX and MP3 tools that run entirely in the browser. Files are never uploaded; libraries and fonts are vendored, with no third-party CDN.", "stack": "JavaScript · Canvas · Web Audio · Web Workers", "status": "Live on GitHub Pages", "link": "https://yeon-sik.github.io/Tool-Page/"},
-    {"name": "yeonsam_bot", "repo": "Yeon-sik/yeonsam_bot", "what": "Discord bot for server onboarding, game guides and Steam patch / free-game alerts, sharing its game data with a static guide site. Patch polling is extracted into the reusable MIT package steam-discord-patch-alerts.", "stack": "Python · discord.py · SQLite", "status": "Guide site live on GitHub Pages", "link": "https://yeon-sik.github.io/yeonsam_bot/"},
-    {"name": "notion-project-docs", "repo": "Yeon-sik/notion-project-docs", "what": "Codex plugin that turns repository evidence into reviewable project docs and mirrors approved Markdown to Notion through guarded GitHub Actions.", "stack": "Node.js · GitHub Actions", "status": "v0.2.0 · MIT", "link": null}
-  ],
-  "excluded_public_repos": {
-    "$comment": "Public repositories reviewed and intentionally left out of the profile, with the reason.",
-    "AR-MidTerm": "Course project; default branch is a feature branch.",
-    "ScreenTrace": "Empty repository.",
-    "steam-discord-patch-alerts": "Shown inside the yeonsam_bot entry it was extracted from.",
-    "Yeon-sik": "This profile repository."
-  },
-  "terminal": {
-    "title": "yeonsik — boot.log",
-    "blocks": [
-      {"cmd": "whoami", "out": {
-        "desktop": [[["yeonsik", "name"], [" · CS student building software for problems I actually run into", "out"]]],
-        "mobile": [[["yeonsik", "name"], [" · CS student", "out"]], [["software for problems I actually run into", "out"]]]
-      }},
-      {"cmd": "system --overview", "out": {
-        "desktop": [
-          [["focus   ", "dim"], ["local-first apps · personal data systems · data extraction", "out"]],
-          [["builds  ", "dim"], ["android · ios · windows · web", "out"]]
-        ],
-        "mobile": [
-          [["focus  ", "dim"], ["local-first · personal data", "out"]],
-          [["builds ", "dim"], ["android · ios · windows · web", "out"]]
-        ]
-      }},
-      {"cmd": "ls ~/ecosystem", "products": "ecosystem"},
-      {"cmd": "ls ~/connected-tools", "products": "connected"},
-      {"cmd": "ls ~/stack", "stack": true},
-      {"cmd": "cat ~/engineering-principles", "out": {
-        "desktop": [
-          [["problem → requirements → domain → boundaries → build → verify → document", "out"]],
-          [["AI output is where verification starts, not where it ends.", "accent"]]
-        ],
-        "mobile": [
-          [["problem → domain → build → verify", "out"]],
-          [["AI output starts verification;", "accent"]],
-          [["it never replaces it.", "accent"]]
-        ]
-      }}
-    ]
-  },
   "design": {
     "themes": {
       "dark": {
         "bg": "#0D1117", "surface": "#161B22", "text": "#E6EDF3", "muted": "#8B949E", "border": "#30363D", "primary": "#FF00FF",
-        "accent_text": "#FF00FF", "panel": "#0D1117", "led_off": "#161B22", "logo": "#FF00FF", "tagline": "#E6EDF3",
-        "hot": "#FFFFFF", "tree": "#6E7681",
+        "accent_text": "#FF00FF", "panel": "#0D1117", "led_off": "#161B22", "logo": "#FF00FF",
         "mascot": {"W": "#FFFFFF", "S": "#C4BEDD", "P": "#FF6EC7", "M": "#FF00FF", "N": "#6B6385", "K": "#30363D"}
       },
       "light": {
         "bg": "#FFFFFF", "surface": "#F6F8FA", "text": "#1F2328", "muted": "#59636E", "border": "#D1D9E0", "primary": "#E000E0",
-        "accent_text": "#C000C0", "panel": "#F6F8FA", "led_off": "#DFE4EA", "logo": "#E000E0", "tagline": "#1F2328",
-        "hot": "#1F2328", "tree": "#8C959F",
+        "accent_text": "#C000C0", "panel": "#F6F8FA", "led_off": "#DFE4EA", "logo": "#E000E0",
         "mascot": {"W": "#FFFFFF", "S": "#D6D0EA", "P": "#FF7FCF", "M": "#E000E0", "N": "#2D2440", "K": "#424A53"}
       }
     },
-    "board": {"cols": 140, "rows": 40, "seed": 20261216, "noise_cells": 460, "offset_classes": 24},
+    "board": {"cols": 140, "rows": 40},
     "diagram": {
       "$comment": "Card slots are [column, row]; route points and label positions are in the 760 x 500 diagram space.",
       "slots": {"COTEK": [0, 0], "TERON": [1, 0], "PARSE": [0, 1], "PRIC": [1, 1]},
@@ -248,15 +88,13 @@
       }
     },
     "layouts": {
-      "desktop": {"width": 1200, "pad": 24, "inner_pad": 16, "pitch": 8, "cell": 6, "font_size": 19, "line_height": 27, "max_cols": 94},
-      "mobile": {"width": 616, "pad": 16, "inner_pad": 12, "pitch": 4, "cell": 3, "font_size": 20, "line_height": 29, "max_cols": 45}
+      "desktop": {"width": 1200, "pad": 24, "inner_pad": 16, "pitch": 8, "cell": 6, "font_size": 26, "line_height": 40},
+      "mobile": {"width": 616, "pad": 16, "inner_pad": 12, "pitch": 4, "cell": 3, "font_size": 20, "line_height": 31}
     },
     "motion": {
-      "power_on": 0.45,
-      "noise_start": 0.22, "noise_span": 0.8, "noise_jitter": 0.22, "noise_duration": 0.22,
-      "settle_start": 0.42, "settle_span": 0.78, "settle_jitter": 0.2, "settle_duration": 0.46,
-      "lock_at": 1.72, "lock_duration": 0.22,
-      "terminal_at": 1.62, "first_line_at": 1.84, "line_step": 0.095, "segment_step": 0.035, "type_char": 0.011, "type_max": 0.2
+      "power_on": 0.4,
+      "sweep_start": 0.3, "sweep_span": 0.9, "cell_fade": 0.16,
+      "terminal_at": 1.3, "first_line_at": 1.5, "line_step": 0.16, "type_char": 0.035, "type_max": 0.4
     }
   }
 }
