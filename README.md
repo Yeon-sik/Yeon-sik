@@ -3,13 +3,19 @@
   Edit the data, then run: python scripts/generate-profile.py
 -->
 
+<!-- profile:mascot:start -->
+<p align="center">
+  <img src="./assets/mascot/dot-matrix-animated.svg" width="400" alt="YEONSIK Jindo mascot: the white Jindo dog from the app icon, lighting up as an LED dot matrix">
+</p>
+<!-- profile:mascot:end -->
+
 <!-- profile:hero:start -->
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./assets/hero-mobile-dark.svg">
   <source media="(max-width: 600px) and (prefers-color-scheme: light)" srcset="./assets/hero-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg">
-  <img src="./assets/hero-static.svg" width="100%" alt="YEONSIK: LED dot-matrix logo with a white Jindo dog mascot, followed by a short terminal log: yeonsik · CS student · software for real life; local-first · personal data · cross-platform">
+  <img src="./assets/hero-static.svg" width="100%" alt="YEONSIK: LED dot-matrix logo, followed by a short terminal log: yeonsik · CS student · software for real life; local-first · personal data · cross-platform">
 </picture>
 <!-- profile:hero:end -->
 

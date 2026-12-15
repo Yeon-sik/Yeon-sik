@@ -10,6 +10,12 @@
   "identity": {
     "brand": "YEONSIK"
   },
+  "mascot": {
+    "$comment": "Shown above the hero. Made by scripts/generate-mascot.py from assets/mascot/original.png (the COTEK app icon).",
+    "src": "assets/mascot/dot-matrix-animated.svg",
+    "width": 400,
+    "alt": "YEONSIK Jindo mascot: the white Jindo dog from the app icon, lighting up as an LED dot matrix"
+  },
   "terminal": {
     "$comment": "Shown under the LED board. Output parts are [text, style]; styles: name, out, dim, accent. Every line must fit the mobile layout (45 columns).",
     "blocks": [
@@ -67,16 +73,14 @@
     "themes": {
       "dark": {
         "bg": "#0D1117", "surface": "#161B22", "text": "#E6EDF3", "muted": "#8B949E", "border": "#30363D", "primary": "#FF00FF",
-        "accent_text": "#FF00FF", "panel": "#0D1117", "led_off": "#161B22", "logo": "#FF00FF",
-        "mascot": {"W": "#FFFFFF", "S": "#C4BEDD", "P": "#FF6EC7", "M": "#FF00FF", "N": "#6B6385", "K": "#30363D"}
+        "accent_text": "#FF00FF", "panel": "#0D1117", "led_off": "#161B22", "logo": "#FF00FF"
       },
       "light": {
         "bg": "#FFFFFF", "surface": "#F6F8FA", "text": "#1F2328", "muted": "#59636E", "border": "#D1D9E0", "primary": "#E000E0",
-        "accent_text": "#C000C0", "panel": "#F6F8FA", "led_off": "#DFE4EA", "logo": "#E000E0",
-        "mascot": {"W": "#FFFFFF", "S": "#D6D0EA", "P": "#FF7FCF", "M": "#E000E0", "N": "#2D2440", "K": "#424A53"}
+        "accent_text": "#C000C0", "panel": "#F6F8FA", "led_off": "#DFE4EA", "logo": "#E000E0"
       }
     },
-    "board": {"cols": 140, "rows": 40},
+    "board": {"cols": 140, "rows": 24},
     "diagram": {
       "$comment": "Card slots are [column, row]; route points and label positions are in the 760 x 500 diagram space.",
       "slots": {"COTEK": [0, 0], "TERON": [1, 0], "PARSE": [0, 1], "PRIC": [1, 1]},
