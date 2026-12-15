@@ -23,6 +23,8 @@ docs Intro / Detail ─> tracked validator / dry run ─> canonical main + guard
 
 README에는 히어로, 생태계 다이어그램, 저장소 링크 한 줄만 있다. 설명 문단과 표는 두지 않는다.
 
+마스코트 변환기 `scripts/generate-mascot.py`는 `assets/mascot/original.png`(COTEK 앱 아이콘 원본)를 LED 도트 매트릭스 SVG 시안과 `previews/` 비교 이미지로 바꾼다. Pillow·NumPy가 필요해 프로필 생성기와 분리했고, README에는 아직 연결하지 않았다. 자세한 내용은 [디자인 노트](./DESIGN.md) 9장에 있다.
+
 ## 3. 데이터 모델과 불변식
 
 - 제품 항목은 브랜드명·분류·저장소·플랫폼과, SOMA 제품이면 소속 상태와 근거 링크, 독립 제품이면 연동 근거 링크를 가진다.
