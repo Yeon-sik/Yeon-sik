@@ -11,10 +11,8 @@
     "brand": "YEONSIK"
   },
   "mascot": {
-    "$comment": "Shown above the hero. Made by scripts/generate-mascot.py from assets/mascot/original.png (the COTEK app icon).",
-    "src": "assets/mascot/dot-matrix-animated.svg",
-    "width": 400,
-    "alt": "YEONSIK Jindo mascot: the white Jindo dog from the app icon, lighting up as an LED dot matrix"
+    "$comment": "Left part of the hero's LED board. The grid is made by scripts/generate-mascot.py from assets/mascot/original.png (the COTEK app icon); led-grid-64, -96 and -128 exist. More rows = more detail but smaller dots.",
+    "grid": "assets/mascot/led-grid-64.json"
   },
   "terminal": {
     "$comment": "Shown under the LED board. Output parts are [text, style]; styles: name, out, dim, accent. Every line must fit the mobile layout (45 columns).",
@@ -73,14 +71,18 @@
     "themes": {
       "dark": {
         "bg": "#0D1117", "surface": "#161B22", "text": "#E6EDF3", "muted": "#8B949E", "border": "#30363D", "primary": "#FF00FF",
-        "accent_text": "#FF00FF", "panel": "#0D1117", "led_off": "#161B22", "logo": "#FF00FF"
+        "accent_text": "#FF00FF"
       },
       "light": {
         "bg": "#FFFFFF", "surface": "#F6F8FA", "text": "#1F2328", "muted": "#59636E", "border": "#D1D9E0", "primary": "#E000E0",
-        "accent_text": "#C000C0", "panel": "#F6F8FA", "led_off": "#DFE4EA", "logo": "#E000E0"
+        "accent_text": "#C000C0"
       }
     },
-    "board": {"cols": 140, "rows": 24},
+    "board": {
+      "$comment": "One LED board: mascot left, logo right. margin, gap = cells; pitch, dot, panel_pad, radius = board units (scaled to the layout width). Dark in both themes; panel and unlit-dot colours come from the mascot grid.",
+      "margin": 2, "gap": 8, "logo_scale": 2, "logo": "#FF00FF",
+      "pitch": 8, "dot": 7, "panel_pad": 8, "radius": 10
+    },
     "diagram": {
       "$comment": "Card slots are [column, row]; route points and label positions are in the 760 x 500 diagram space.",
       "slots": {"COTEK": [0, 0], "TERON": [1, 0], "PARSE": [0, 1], "PRIC": [1, 1]},
@@ -92,13 +94,20 @@
       }
     },
     "layouts": {
-      "desktop": {"width": 1200, "pad": 24, "inner_pad": 16, "pitch": 8, "cell": 6, "font_size": 26, "line_height": 40},
-      "mobile": {"width": 616, "pad": 16, "inner_pad": 12, "pitch": 4, "cell": 3, "font_size": 20, "line_height": 31}
+      "desktop": {"width": 1200, "pad": 24, "inner_pad": 16, "font_size": 26, "line_height": 40},
+      "mobile": {"width": 616, "pad": 16, "inner_pad": 12, "font_size": 20, "line_height": 31}
     },
     "motion": {
-      "power_on": 0.4,
-      "sweep_start": 0.3, "sweep_span": 0.9, "cell_fade": 0.16,
-      "terminal_at": 1.3, "first_line_at": 1.5, "line_step": 0.16, "type_char": 0.035, "type_max": 0.4
+      "$comment": "Seconds. The mascot lights first (flicker, wave, settle), then the logo sweeps left to right, then the terminal types.",
+      "power_on": 0.2,
+      "mascot": {
+        "seed": 20261216,
+        "noise_from": 0.2, "noise_to": 1.3, "noise_cells": 0.32, "noise_groups": 48, "noise_dur": 0.22,
+        "wave_from": 0.6, "wave_span": 0.42, "wave_jitter": 0.14, "on_dur": 0.08,
+        "settle_from": 1.2, "settle_to": 1.8, "step": 0.02, "start_levels": [1.0, 1.0, 0.75, 0.5, 0.3]
+      },
+      "logo_sweep_start": 1.7, "logo_sweep_span": 0.6, "cell_fade": 0.16,
+      "terminal_at": 2.3, "first_line_at": 2.5, "line_step": 0.16, "type_char": 0.035, "type_max": 0.4
     }
   }
 }
