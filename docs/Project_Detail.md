@@ -1,6 +1,6 @@
 # Yeon-sik | Project Detail
 
-2026-12-16 (Asia/Seoul) 갱신. 기준은 프로필 전면 개편 PR(`feat/yeonsik-profile-redesign`)이며 병합 후 main revision으로 대체된다. source 설명과 실제 검증 결과를 구분한다. [빠른 소개](./Project_Intro.md)와 [디자인 노트](./DESIGN.md)를 참고한다.
+2026-12-19 (Asia/Seoul) 갱신. 기준은 마스코트와 로고를 한 LED 보드로 합친 변경이며 병합 후 main revision으로 대체된다. source 설명과 실제 검증 결과를 구분한다. [빠른 소개](./Project_Intro.md)와 [디자인 노트](./DESIGN.md)를 참고한다.
 
 ## 1. 문서 목적과 범위
 
@@ -13,23 +13,23 @@ YEONSIK GitHub 프로필 README 저장소의 구조·결정·검증 방법을 �
 ## 2. 시스템 아키텍처
 
 ```text
-assets/mascot/original.png ─> scripts/generate-mascot.py ─> assets/mascot/*.svg (LED 진돗개, 시드 고정)
-                              (Pillow·NumPy, 로컬 실행)          │ 경로만 참조
+assets/mascot/original.png ─> scripts/generate-mascot.py ─┬─> assets/mascot/*.svg (단독 LED 진돗개 에셋)
+                              (Pillow·NumPy, 로컬 실행)    └─> assets/mascot/led-grid-*.json (점별 밝기·색조 + 색표)
+                                                                 │ mascot.grid로 읽음
 data/profile.json ──┐                                            v
-data/pixel-font.json ┴─> scripts/generate-profile.py ─┬─> assets/hero-*.svg (LED 로고 보드 + 터미널, 한 타임라인)
-                         (무작위 없음, 표준 라이브러리) ├─> assets/ecosystem-*.svg (소속 프레임 + 데이터 계약 화살표)
-                                                       └─> README.md의 profile:mascot / hero / ecosystem 블록
-README.md ── <img> 마스코트 + <picture> 히어로·다이어그램 ─> GitHub가 테마·화면 폭에 맞는 SVG 선택
+data/pixel-font.json ┴─> scripts/generate-profile.py ─┬─> assets/hero-*.svg (마스코트 + 로고 LED 보드 + 터미널, 한 타임라인)
+                         (시드 고정, 표준 라이브러리)   ├─> assets/ecosystem-*.svg (소속 프레임 + 데이터 계약 화살표)
+                                                       └─> README.md의 profile:hero / ecosystem 블록
+README.md ── <picture> 히어로·다이어그램 ─> GitHub가 테마·화면 폭에 맞는 SVG 선택
 docs Intro / Detail ─> tracked validator / dry run ─> canonical main + guarded dispatch ─> Notion mirror
 ```
 
-README에는 위에서부터 다음 세 그림과 저장소 링크 한 줄만 있다. 설명 문단과 표는 두지 않는다.
+README에는 위에서부터 다음 두 그림과 저장소 링크 한 줄만 있다. 설명 문단과 표는 두지 않는다.
 
-1. 진돗개 마스코트 LED 패널
-2. 히어로
-3. 생태계 다이어그램
+1. 히어로: 왼쪽 진돗개 마스코트와 오른쪽 `YEONSIK` 로고가 한 격자로 놓인 LED 보드 + 터미널
+2. 생태계 다이어그램
 
-마스코트 변환기 `scripts/generate-mascot.py`는 `assets/mascot/original.png`(COTEK 앱 아이콘 원본)를 LED 도트 매트릭스 SVG 시안과 `previews/` 비교 이미지로 바꾼다. Pillow·NumPy가 필요해 프로필 생성기와 분리했다. 프로필 생성기는 `profile.json`의 `mascot.src` 경로만 README에 넣는다. 자세한 내용은 [디자인 노트](./DESIGN.md) 9장에 있다.
+마스코트 변환기 `scripts/generate-mascot.py`는 `assets/mascot/original.png`(COTEK 앱 아이콘 원본)를 LED 도트 매트릭스 SVG 시안, 해상도별 격자 데이터(`led-grid-{64,96,128}.json`), `previews/` 비교 이미지로 바꾼다. Pillow·NumPy가 필요해 프로필 생성기와 분리했다. 프로필 생성기는 `profile.json`의 `mascot.grid`가 가리키는 격자 JSON을 읽어 로고와 같은 보드에 칠한다. 자세한 내용은 [디자인 노트](./DESIGN.md) 4장과 9장에 있다.
 
 ## 3. 데이터 모델과 불변식
 
@@ -52,14 +52,15 @@ README에는 위에서부터 다음 세 그림과 저장소 링크 한 줄만 �
 
 ### 결정 3. 데이터와 표현 분리, 결정적 생성
 
-제품 정보를 바꿀 때 SVG 요소를 직접 고치지 않는다. 생성기는 난수·시계·네트워크·외부 폰트를 쓰지 않아 같은 입력에서 같은 바이트를 만든다. 동적 통계용 GitHub Actions·외부 서버는 두지 않는다.
+제품 정보를 바꿀 때 SVG 요소를 직접 고치지 않는다. 생성기는 시계·네트워크·외부 폰트를 쓰지 않고, 마스코트 점등의 난수는 seed를 고정해 같은 입력에서 같은 바이트를 만든다. 동적 통계용 GitHub Actions·외부 서버는 두지 않는다.
 
-### 결정 4. 원본 마스코트를 별도 LED 패널로
+### 결정 4. 원본 마스코트와 로고를 한 LED 보드로
 
 공개 저장소 `Yeon-sik/COTEK`의 YEONSIK 앱 아이콘(흰색 진돗개 픽셀아트)을 마스코트로 쓴다.
 
 - **처음:** 히어로 보드 안의 30 x 36 격자에 손으로 다시 그렸다. 그 크기로 자동 축소하면 귀·주둥이가 뭉개졌기 때문이다.
-- **지금:** 원본을 104 x 128 LED 격자로 직접 변환해 README 맨 위 별도 패널로 옮겼다. 이 크기에서는 눈매·코·입선이 남아 손으로 다시 그릴 필요가 없다. 히어로 보드에는 로고만 남겨 진돗개가 두 번 나오지 않게 했다.
+- **다음:** 원본을 104 x 128 LED 격자로 직접 변환해 README 맨 위 별도 패널로 옮겼다. 그 아래 히어로 보드에는 로고만 남겼다. 두 그림의 격자 간격이 달라(화면상 약 3.7px와 5.5px) 서로 다른 판처럼 보였다.
+- **지금:** 원본에서 변환한 52 x 64 격자를 로고와 같은 236 x 68 보드에 놓았다. 왼쪽이 마스코트, 오른쪽이 2배 크기 로고(높이 32셀)이고, 셀 간격과 점 크기가 같아 GitHub 컨트리뷰션 그래프처럼 하나의 도트판으로 보인다. 마스코트가 먼저 켜지고 로고가 뒤따른다. 한 줄에 놓으면 보드가 README 폭에 맞춰 줄어드므로, 64행은 격자가 또렷하면서 개의 눈·코·입선이 남는 절충이다. 96·128행 격자도 함께 생성해 `mascot.grid`만 바꾸면 된다.
 
 손그림 픽셀 맵은 커밋 `4282ad9`까지의 이력에 남아 있다.
 
@@ -71,16 +72,17 @@ README에는 위에서부터 다음 세 그림과 저장소 링크 한 줄만 �
 
 | 검사 | 결과 | 근거·환경과 한계 |
 | --- | --- | --- |
-| 재현성·유효성 | 통과 | `python scripts/generate-profile.py --check`: 8개 결과물 일치, SVG XML 파싱, `<script>`·`foreignObject`·외부 URL 없음. |
-| 애니메이션 프레임 | 확인 | Chromium(Playwright)에서 `document.getAnimations()`를 멈춰 0.1–5초 프레임 캡처. 유한 애니메이션 종료 2.74초. |
-| `<img>` 렌더링 | 확인 | GitHub와 같은 `<img>`/`<picture>` 문맥에서 다크·라이트·모바일 최종 화면 확인. |
-| reduced motion·fallback | 확인 | reduced motion에서 애니메이션 0개·첫 프레임 최종 화면, `hero-static.svg` 애니메이션 0개. |
+| 재현성·유효성 | 통과 | `python scripts/generate-profile.py --check`: 8개 결과물 일치, SVG XML 파싱, `<script>`·`foreignObject`·외부 URL 없음. `generate-mascot.py --check`: 마스코트 SVG·격자 JSON 17개 일치. |
+| 애니메이션 순서 | 확인 | Chromium(Claude 앱 내장 브라우저)에서 README 폭 830px의 `<img>`를 다시 불러와 0–4초를 캡처. 마스코트 깜빡임 → 웨이브·수렴 → 로고 스윕 → 터미널 순서. 유한 애니메이션 종료 3.66초. |
+| `<img>` 렌더링 | 확인 | `<img>` 문맥에서 다크·라이트·모바일(340px) 최종 화면과 `hero-static.svg`가 같은 그림임을 눈으로 확인. |
+| reduced motion | 이번 변경에서 미확인 | 규칙(`prefers-reduced-motion`에서 모든 애니메이션 끔)은 이전과 같다. 이전 버전에서는 애니메이션 0개·첫 프레임 최종 화면을 확인했다. |
 | 링크·공개 여부 | 확인 | README의 외부 링크 HTTP 상태와 언급한 저장소의 공개 여부를 조회. |
 | 미검증 | 남음 | Safari·Firefox, GitHub 모바일 앱, 실제 휴대폰 화면, 병합 후 프로필 페이지. |
 
 이번 문서 변경의 순차 검증 명령은 다음과 같다.
 
 ```text
+python scripts/generate-mascot.py --check      # Pillow·NumPy 필요
 python scripts/generate-profile.py --check
 node .github/project-docs/validate-project-docs.mjs --config project-docs.config.json --require-tracked
 node .github/project-docs/sync-project-docs-to-notion.mjs --config project-docs.config.json

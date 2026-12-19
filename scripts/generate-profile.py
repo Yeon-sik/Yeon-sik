@@ -5,19 +5,23 @@
     python scripts/generate-profile.py --check   # fail if any output is stale or invalid
 
 Inputs (the only files you edit):
-    data/profile.json     mascot image, products, integrations, terminal lines, design tokens, motion timing
+    data/profile.json     products, integrations, terminal lines, design tokens, motion timing
     data/pixel-font.json  LED bitmap font for the logo
 
-The mascot above the hero is not drawn here: scripts/generate-mascot.py converts the original
-image into assets/mascot/*.svg, and this script only links the file named in profile.json.
+The hero's LED board is one grid of dots: the Jindo mascot on the left, the logo on the right.
+The mascot's dots come from assets/mascot/led-grid-<rows>.json, which scripts/generate-mascot.py
+makes from the original image; this script only reads the file named in profile.json.
 
-The output depends only on these inputs: no network, no clock, no randomness, no external fonts,
-so the same inputs give byte-identical files. Standard library only (Python 3.9+).
+The output depends only on these inputs: no network, no clock, no external fonts. The mascot's
+flicker uses a seeded generator, so the same inputs give byte-identical files. Standard library
+only (Python 3.9+).
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
+import random
 import re
 import sys
 from dataclasses import dataclass, field
@@ -40,17 +44,43 @@ class ProfileError(Exception):
 
 # --------------------------------------------------------------------------- inputs
 
-def load_inputs() -> tuple[dict, dict]:
+@dataclass
+class Mascot:
+    rows: int
+    cols: int
+    level: list[list[int]]      # 0 = off
+    tint: list[list[int]]
+    palette: list[list[str]]    # palette[tint][level]
+    panel: str
+    off: str
+
+
+def load_mascot(rel: str) -> Mascot:
+    path = ROOT / rel
+    if not path.is_file():
+        raise ProfileError(f"profile.json mascot.grid {rel!r} does not exist; run scripts/generate-mascot.py")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    rows, cols, palette = data["rows"], data["cols"], data["palette"]
+    try:
+        level = [[int(ch, 36) for ch in line] for line in data["levels"]]
+        tint = [[int(ch) for ch in line] for line in data["tints"]]
+    except ValueError as error:
+        raise ProfileError(f"{rel}: bad dot value ({error})") from None
+    if len(level) != rows or len(tint) != rows or any(len(line) != cols for line in level + tint):
+        raise ProfileError(f"{rel}: dot rows do not match {cols} x {rows}")
+    if (any(len(p) != len(palette[0]) for p in palette) or max(map(max, level)) >= len(palette[0])
+            or max(map(max, tint)) >= len(palette)):
+        raise ProfileError(f"{rel}: a dot has no colour in the palette")
+    return Mascot(rows, cols, level, tint, palette, data["panel"], data["off"])
+
+
+def load_inputs() -> tuple[dict, dict, Mascot]:
     profile = json.loads((DATA / "profile.json").read_text(encoding="utf-8"))
     font = json.loads((DATA / "pixel-font.json").read_text(encoding="utf-8"))
     for ch, rows in font["display"]["glyphs"].items():
         if len(rows) != font["display"]["height"] or len({len(r) for r in rows}) != 1:
             raise ProfileError(f"pixel-font.json: glyph {ch!r} has inconsistent size")
-    mascot = ROOT / profile["mascot"]["src"]
-    if not mascot.is_file() or mascot.suffix != ".svg":
-        raise ProfileError(f"profile.json mascot.src {profile['mascot']['src']!r} is not an SVG file in the repository; "
-                           "run scripts/generate-mascot.py")
-    return profile, font
+    return profile, font, load_mascot(profile["mascot"]["grid"])
 
 
 # --------------------------------------------------------------------------- helpers
@@ -80,7 +110,8 @@ def repo_url(repo: str) -> str:
 
 # --------------------------------------------------------------------------- LED board
 
-def led_text(text: str, font: dict) -> tuple[set[tuple[int, int]], int, int]:
+def led_text(text: str, font: dict, scale: int = 1) -> tuple[set[tuple[int, int]], int, int]:
+    """Rasterise `text`; every font pixel becomes a scale x scale block of LED cells."""
     cells: set[tuple[int, int]] = set()
     x = 0
     glyphs = font["glyphs"]
@@ -94,35 +125,117 @@ def led_text(text: str, font: dict) -> tuple[set[tuple[int, int]], int, int]:
         for r, row in enumerate(rows):
             for c, value in enumerate(row):
                 if value == "#":
-                    cells.add((x + c, r))
+                    cells.update(((x + c) * scale + dx, r * scale + dy) for dy in range(scale) for dx in range(scale))
         x += len(rows[0]) + font["letter_spacing"]
-    return cells, x - font["letter_spacing"], font["height"]
+    return cells, (x - font["letter_spacing"]) * scale, font["height"] * scale
 
 
 @dataclass
 class Board:
+    """One grid of LED cells: the mascot on the left, the logo on the right."""
     cols: int
     rows: int
-    cells: dict[tuple[int, int], str] = field(default_factory=dict)  # (col,row) -> paint key
+    mascot: Mascot
+    mx: int                                         # board cell of the mascot grid's top-left dot
+    my: int
+    logo: set[tuple[int, int]] = field(default_factory=set)   # (col, row) on the board
+    logo_x: int = 0
+    logo_w: int = 0
 
 
-def compose_board(profile: dict, font: dict) -> Board:
-    """The logo, centred on the LED board with at least 3 dark cells on every side."""
+def compose_board(profile: dict, font: dict, mascot: Mascot) -> Board:
     spec = profile["design"]["board"]
-    board = Board(spec["cols"], spec["rows"])
-    logo, lw, lh = led_text(profile["identity"]["brand"], font["display"])
-    if lw > board.cols - 6 or lh > board.rows - 6:
-        raise ProfileError("logo does not fit the board; shorten it or enlarge design.board")
-    left, top = (board.cols - lw) // 2, (board.rows - lh) // 2
-    for (c, r) in logo:
-        board.cells[(left + c, top + r)] = "logo"
-    return board
+    margin, gap = spec["margin"], spec["gap"]
+    logo, lw, lh = led_text(profile["identity"]["brand"], font["display"], spec["logo_scale"])
+    if lh > mascot.rows:
+        raise ProfileError("the logo is taller than the mascot; lower design.board.logo_scale")
+    # The mascot's crop leaves a few dark columns left of the dog. Mirror them right of the logo so
+    # the dog and the logo sit equally far from the board's left and right edges.
+    lit_cols = [c for c in range(mascot.cols) if any(mascot.level[r][c] for r in range(mascot.rows))]
+    slack = lit_cols[0] if lit_cols else 0
+    rows = mascot.rows + 2 * margin
+    logo_x = margin + mascot.cols + gap
+    top = (rows - lh) // 2
+    return Board(logo_x + lw + margin + slack, rows, mascot, margin, margin,
+                 {(logo_x + c, top + r) for (c, r) in logo}, logo_x, lw)
 
 
-def sweep_delays(profile: dict, board: Board) -> dict[tuple[int, int], float]:
-    """One left-to-right pass: every lit cell turns on when the sweep reaches its column."""
+@dataclass
+class LitGroup:
+    level: int
+    tint: int
+    start: int            # brightness shown from switch-on until the settle phase
+    on_at: float
+    cells: list[tuple[int, int]]
+
+
+@dataclass
+class NoiseGroup:
+    level: int
+    tint: int
+    at: float
+    cells: list[tuple[int, int]]
+
+
+def mascot_plan(profile: dict, board: Board) -> tuple[list[LitGroup], list[NoiseGroup]]:
+    """Random flicker, a tilted left-to-right wave with jitter, then every dot eases to its own value.
+
+    The flicker stays inside the mascot's part of the board, so the logo side is dark until the
+    logo sweep. Seeded, so the plan is the same on every run.
+    """
+    m = profile["design"]["motion"]["mascot"]
+    ms = board.mascot
+    k = len(ms.palette[0]) - 1
+    rng = random.Random(m["seed"])
+    lit_rc = [(r, c) for r in range(ms.rows) for c in range(ms.cols) if ms.level[r][c] > 0]
+
+    def front(r: int, c: int) -> float:
+        return 0.78 * c / max(ms.cols - 1, 1) + 0.22 * r / max(ms.rows - 1, 1)
+
+    lo = min(front(r, c) for r, c in lit_rc)
+    hi = max(front(r, c) for r, c in lit_rc)
+    buckets: dict[tuple[int, int, int], list[tuple[int, int]]] = {}
+    for r, c in lit_rc:
+        wave = (front(r, c) - lo) / max(hi - lo, 1e-6)
+        t = m["wave_from"] + m["wave_span"] * wave + m["wave_jitter"] * rng.random()
+        t = min(t, m["settle_from"] - m["on_dur"])
+        bucket = round((t - m["wave_from"]) / m["step"])
+        buckets.setdefault((ms.level[r][c], ms.tint[r][c], bucket), []).append((board.mx + c, board.my + r))
+    lit = []
+    for (level, tint, bucket), cells in sorted(buckets.items()):
+        start = max(1, round(k * rng.choice(m["start_levels"])))
+        lit.append(LitGroup(level, tint, start, round(m["wave_from"] + bucket * m["step"], 2), cells))
+
+    noise = []
+    per_group = max(1, int(ms.rows * ms.cols * m["noise_cells"]) // m["noise_groups"])
+    for _ in range(m["noise_groups"]):
+        # Density rises toward the wave, then the panel clears as the image settles.
+        at = round(m["noise_from"] + (m["noise_to"] - m["noise_from"] - m["noise_dur"]) * rng.random() ** 0.7, 2)
+        cells = sorted({(board.mx + int(rng.random() * ms.cols), board.my + int(rng.random() * ms.rows))
+                        for _ in range(per_group)})
+        level = max(1, round(k * (0.35 + 0.65 * rng.random())))
+        tint = len(ms.palette) - 1 if rng.random() < 0.3 else 0
+        noise.append(NoiseGroup(level, tint, at, cells))
+    noise.sort(key=lambda g: (g.at, g.level, g.tint))
+    return lit, noise
+
+
+def logo_delays(profile: dict, board: Board) -> dict[tuple[int, int], float]:
+    """One left-to-right pass over the logo, after the mascot has appeared."""
     m = profile["design"]["motion"]
-    return {(c, r): m["sweep_start"] + m["sweep_span"] * c / (board.cols - 1) for (c, r) in board.cells}
+    span = max(board.logo_w - 1, 1)
+    return {(c, r): m["logo_sweep_start"] + m["logo_sweep_span"] * (c - board.logo_x) / span for (c, r) in board.logo}
+
+
+def dots_path(cells, pitch: int, dot: int, ox: int, oy: int) -> str:
+    """One square sub-path per dot, in reading order, with relative moves to keep files small."""
+    parts, prev = [], None
+    for c, r in sorted(cells, key=lambda p: (p[1], p[0])):
+        x, y = ox + c * pitch, oy + r * pitch
+        parts.append(f"M{x} {y}" if prev is None else f"m{x - prev[0]} {y - prev[1]}")
+        parts.append(f"h{dot}v{dot}h-{dot}z")
+        prev = (x, y)
+    return "".join(parts)
 
 
 # --------------------------------------------------------------------------- terminal
@@ -198,20 +311,73 @@ def terminal_summary(profile: dict) -> str:
     return "; ".join(lines)
 
 
-def hero_svg(profile: dict, board: Board, delays: dict, theme_name: str, layout_name: str,
-             animated: bool) -> str:
+def hero_summary(profile: dict) -> str:
+    brand = profile["identity"]["brand"]
+    return (f"the white Jindo mascot and the {brand} logo lighting up on one LED dot-matrix board, "
+            f"followed by a short terminal log: {terminal_summary(profile)}")
+
+
+def scale_text(value: float) -> str:
+    return f"{value:.5f}".rstrip("0").rstrip(".")
+
+
+def board_svg(profile: dict, board: Board, animated: bool, lit, noise, logo_at) -> tuple[list[str], int, int]:
+    """The LED board in its own units (cell pitch and dot size from design.board).
+
+    Returns the elements and the panel's width and height; hero_svg() scales them to the layout.
+    The board is dark in both colour schemes: the mascot is a white dog.
+    """
+    spec = profile["design"]["board"]
+    ms = board.mascot
+    pitch, dot, pp = spec["pitch"], spec["dot"], spec["panel_pad"]
+    grid_w, grid_h = board.cols * pitch - (pitch - dot), board.rows * pitch - (pitch - dot)
+    panel_w, panel_h = grid_w + 2 * pp, grid_h + 2 * pp
+    out = []
+    a = out.append
+    a(f'<defs><pattern id="led" width="{pitch}" height="{pitch}" patternUnits="userSpaceOnUse" x="{pp}" y="{pp}">'
+      f'<rect width="{dot}" height="{dot}" fill="{ms.off}"/></pattern></defs>')
+    a(f'<rect class="frame" width="{panel_w}" height="{panel_h}" rx="{spec["radius"]}" fill="{ms.panel}"/>')
+    a(f'<rect class="grid" x="{pp}" y="{pp}" width="{grid_w}" height="{grid_h}" fill="url(#led)"/>')
+
+    def path(cells, color: str, attrs: str = "") -> None:
+        a(f'<path{attrs} fill="{color}" d="{dots_path(cells, pitch, dot, pp, pp)}"/>')
+
+    if animated:
+        # Flicker first, so a dot that lights for real covers a flicker at the same position.
+        for g in noise:
+            path(g.cells, ms.palette[g.tint][g.level], f' class="n e{round(g.at * 100)}" opacity="0"')
+        for g in lit:
+            path(g.cells, ms.palette[g.tint][g.level], f' class="l k{g.level}_{g.start}_{g.tint} t{round(g.on_at * 100)}"')
+        by_delay: dict[int, list[tuple[int, int]]] = {}
+        for cell, at in logo_at.items():
+            by_delay.setdefault(round(at * 100), []).append(cell)
+        for d in sorted(by_delay):
+            path(by_delay[d], spec["logo"], f' class="f d{d}"')
+    else:
+        by_color: dict[tuple[int, int], list[tuple[int, int]]] = {}
+        for r in range(ms.rows):
+            for c in range(ms.cols):
+                if ms.level[r][c]:
+                    by_color.setdefault((ms.level[r][c], ms.tint[r][c]), []).append((board.mx + c, board.my + r))
+        for (level, tint), cells in sorted(by_color.items()):
+            path(cells, ms.palette[tint][level])
+        path(board.logo, spec["logo"])
+    return out, panel_w, panel_h
+
+
+def hero_svg(profile: dict, board: Board, theme_name: str, layout_name: str, animated: bool) -> str:
     theme = profile["design"]["themes"][theme_name]
     lay = profile["design"]["layouts"][layout_name]
-    m = profile["design"]["motion"]
-    W, pad, ipad, pitch, cell = lay["width"], lay["pad"], lay["inner_pad"], lay["pitch"], lay["cell"]
+    W, pad, ipad = lay["width"], lay["pad"], lay["inner_pad"]
     fs, lh = lay["font_size"], lay["line_height"]
     charw = fs * CHAR_EM
 
-    board_w, board_h = board.cols * pitch - (pitch - cell), board.rows * pitch - (pitch - cell)
+    lit, noise = mascot_plan(profile, board) if animated else ([], [])
+    logo_at = logo_delays(profile, board)
+    board_parts, bw, bh = board_svg(profile, board, animated, lit, noise, logo_at)
     panel_w = W - 2 * pad
-    bx = pad + (panel_w - board_w) / 2
-    by = pad + ipad
-    panel_h = board_h + 2 * ipad
+    scale = panel_w / bw
+    panel_h = bh * scale
 
     text_x = pad + ipad + 8
     rows = terminal_rows(profile, int((W - 2 * text_x) / charw), layout_name)
@@ -220,7 +386,7 @@ def hero_svg(profile: dict, board: Board, delays: dict, theme_name: str, layout_
     top = ipad + 4
     first_base = term_y + top + lh * 0.5 + fs * 0.35
     term_h = 2 * top + (len(rows) + 1) * lh
-    H = int(term_y + term_h + pad)
+    H = math.ceil(term_y + term_h + pad)
 
     out = []
     a = out.append
@@ -228,34 +394,17 @@ def hero_svg(profile: dict, board: Board, delays: dict, theme_name: str, layout_
     a(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
       f'role="img" aria-labelledby="title desc" xml:space="preserve">')
     a(f'<title id="title">{esc(brand)}</title>')
-    a(f'<desc id="desc">{esc(brand)} LED dot-matrix logo, followed by a short terminal log: '
-      f'{esc(terminal_summary(profile))}.</desc>')
+    a(f'<desc id="desc">{esc(brand)}: {esc(hero_summary(profile))}.</desc>')
 
     if animated:
         a("<style>")
-        a(css(profile, delays, plan, rows, end_t))
+        a(css(profile, board, lit, noise, logo_at, plan, rows, end_t))
         a("</style>")
 
-    a("<defs>")
-    a(f'<pattern id="led" width="{pitch}" height="{pitch}" patternUnits="userSpaceOnUse" '
-      f'x="{num(bx)}" y="{num(by)}"><rect width="{cell}" height="{cell}" fill="{theme["led_off"]}"/></pattern>')
-    a("</defs>")
-
-    # display panel
-    a(f'<rect class="frame" x="{pad + .5}" y="{pad + .5}" width="{panel_w - 1}" height="{panel_h - 1}" '
-      f'rx="8" fill="{theme["panel"]}" stroke="{theme["border"]}"/>')
-    a(f'<rect class="grid" x="{num(bx)}" y="{num(by)}" width="{board_w}" height="{board_h}" fill="url(#led)"/>')
-
-    # lit cells grouped by color (draw order is fixed by sorting)
-    groups: dict[str, list[tuple[int, int]]] = {}
-    for (c, r) in sorted(board.cells, key=lambda p: (p[1], p[0])):
-        groups.setdefault(theme[board.cells[(c, r)]], []).append((c, r))
-    for color in sorted(groups):
-        a(f'<g fill="{color}">')
-        for (c, r) in groups[color]:
-            klass = f' class="f d{round(delays[(c, r)] * 100)}"' if animated else ""
-            a(f'<rect x="{num(bx + c * pitch)}" y="{num(by + r * pitch)}" width="{cell}" height="{cell}"{klass}/>')
-        a("</g>")
+    # LED board, drawn in its own units and scaled to the layout width
+    a(f'<g transform="translate({pad} {pad}) scale({scale_text(scale)})">')
+    out.extend(board_parts)
+    a("</g>")
 
     # terminal
     a(f'<rect class="term" x="{pad + .5}" y="{term_y + .5}" width="{panel_w - 1}" height="{term_h - 1}" rx="8" '
@@ -285,25 +434,40 @@ def hero_svg(profile: dict, board: Board, delays: dict, theme_name: str, layout_
     return "\n".join(out) + "\n"
 
 
-def css(profile: dict, delays: dict, plan, rows: list[Row], end_t: float) -> str:
+def css(profile: dict, board: Board, lit: list[LitGroup], noise: list[NoiseGroup], logo_at: dict, plan,
+        rows: list[Row], end_t: float) -> str:
     m = profile["design"]["motion"]
+    mm = m["mascot"]
+    palette = board.mascot.palette
     rules = [
         "@keyframes in{0%{opacity:0}100%{opacity:1}}",
+        "@keyframes nz{0%{opacity:0}20%{opacity:1}55%{opacity:1}100%{opacity:0}}",
         "@keyframes ty{0%{opacity:0;clip-path:inset(0 100% 0 0)}1%{opacity:1}100%{opacity:1;clip-path:inset(0 0 0 0)}}",
         "@keyframes blink{0%,55%{opacity:1}56%,100%{opacity:0}}",
-        ".frame{animation:in .25s ease-out both}",
-        f".grid{{animation:in {secs(m['power_on'])} ease-out both}}",
+        f".frame,.grid{{animation:in {secs(m['power_on'])} ease-out both}}",
+        f".n{{animation:nz {secs(mm['noise_dur'])} linear both}}",
+        f".l{{animation-duration:{secs(mm['on_dur'])},{secs(mm['settle_to'] - mm['settle_from'])};"
+        "animation-timing-function:linear;animation-fill-mode:both}",
         f".f{{animation:in {secs(m['cell_fade'])} linear both}}",
         f".term{{animation:in .25s ease-out {secs(m['terminal_at'])} both}}",
         ".p{animation:in .08s steps(2,start) both}",
     ]
+    # Mascot: each group switches on at its start brightness, then eases to its final colour.
+    for level, start, tint in sorted({(g.level, g.start, g.tint) for g in lit}):
+        name = f"k{level}_{start}_{tint}"
+        rules.append(f"@keyframes {name}{{0%{{fill:{palette[tint][start]}}}100%{{fill:{palette[tint][level]}}}}}")
+        rules.append(f".{name}{{animation-name:in,{name}}}")
+    for at in sorted({g.on_at for g in lit}):
+        rules.append(f".t{round(at * 100)}{{animation-delay:{secs(at)},{secs(mm['settle_from'])}}}")
+    for at in sorted({g.at for g in noise}):
+        rules.append(f".e{round(at * 100)}{{animation-delay:{secs(at)}}}")
     for i, row in enumerate(rows):
         if row.kind == "cmd":
             delay, dur = plan[i][1]
             n = len(row.segs[1].text)
             rules.append(f"#c{i}{{animation:ty {secs(max(dur, .05))} steps({n},start) {secs(delay)} both}}")
     rules.append(f"#cur{{animation:in .01s linear {secs(end_t)} both,blink 1.1s steps(1,end) {secs(end_t + .5)} infinite}}")
-    used = {round(d * 100) for d in delays.values()}
+    used = {round(d * 100) for d in logo_at.values()}
     for i, row in enumerate(rows):
         for j, (delay, _dur) in enumerate(plan[i]):
             if not (row.kind == "cmd" and j == 1):
@@ -396,20 +560,13 @@ def ecosystem_svg(profile: dict, theme_name: str) -> str:
 # --------------------------------------------------------------------------- README blocks
 
 def readme_blocks(profile: dict) -> dict[str, str]:
-    idt, eco, mascot = profile["identity"], profile["ecosystem"], profile["mascot"]
-    hero_alt = f'{idt["brand"]}: LED dot-matrix logo, followed by a short terminal log: {terminal_summary(profile)}'
+    idt, eco = profile["identity"], profile["ecosystem"]
+    hero_alt = f'{idt["brand"]}: {hero_summary(profile)}'
     eco_alt = (f'{eco["name"]} ecosystem map: {", ".join(p["brand"] for p in eco["products"])} inside '
                f'{eco["name"]}; {", ".join(p["brand"] for p in profile["connected"])} connect through data contracts')
     links = " · ".join(f'<a href="{repo_url(p["repo"])}">{esc(p["brand"])}</a>'
                        for p in eco["products"] + profile["connected"])
     return {
-        # One image for both colour schemes: the LED panel is dark by design, and the SVG
-        # handles prefers-reduced-motion itself, so no <picture> is needed.
-        "mascot": "\n".join([
-            '<p align="center">',
-            f'  <img src="./{mascot["src"]}" width="{int(mascot["width"])}" alt="{esc(mascot["alt"])}">',
-            "</p>",
-        ]),
         "hero": "\n".join([
             "<picture>",
             '  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./assets/hero-mobile-dark.svg">',
@@ -432,6 +589,9 @@ def readme_blocks(profile: dict) -> dict[str, str]:
 
 
 def fill_readme(text: str, blocks: dict[str, str]) -> str:
+    stale = sorted(set(re.findall(r"<!-- profile:([\w-]+):start -->", text)) - set(blocks))
+    if stale:
+        raise ProfileError(f"README.md has profile markers this script no longer fills: {', '.join(stale)}")
     for name, body in blocks.items():
         pattern = re.compile(rf"(<!-- profile:{name}:start -->\n)(.*?)(<!-- profile:{name}:end -->)", re.S)
         if not pattern.search(text):
@@ -443,14 +603,13 @@ def fill_readme(text: str, blocks: dict[str, str]) -> str:
 # --------------------------------------------------------------------------- main
 
 def build() -> dict[Path, str]:
-    profile, font = load_inputs()
-    board = compose_board(profile, font)
-    delays = sweep_delays(profile, board)
+    profile, font, mascot = load_inputs()
+    board = compose_board(profile, font, mascot)
     outputs = {}
     for layout, prefix in (("desktop", "hero"), ("mobile", "hero-mobile")):
         for theme in ("dark", "light"):
-            outputs[ASSETS / f"{prefix}-{theme}.svg"] = hero_svg(profile, board, delays, theme, layout, True)
-    outputs[ASSETS / "hero-static.svg"] = hero_svg(profile, board, delays, "dark", "desktop", False)
+            outputs[ASSETS / f"{prefix}-{theme}.svg"] = hero_svg(profile, board, theme, layout, True)
+    outputs[ASSETS / "hero-static.svg"] = hero_svg(profile, board, "dark", "desktop", False)
     for theme in ("dark", "light"):
         outputs[ASSETS / f"ecosystem-{theme}.svg"] = ecosystem_svg(profile, theme)
     readme = README.read_text(encoding="utf-8").replace("\r\n", "\n")
