@@ -1,11 +1,11 @@
 {
-  "$comment": "Public, evidence-backed profile data. Edit this file, then run: python scripts/generate-profile.py",
+  "$comment": "Public profile data: hero, terminal, design tokens, motion. Ecosystem products live in registry/products.json. Edit, then run: python scripts/generate-profile.py",
   "schema_version": 2,
   "audit": {
-    "date": "2026-12-16",
+    "date": "2026-12-19",
     "timezone": "Asia/Seoul",
     "account": "Yeon-sik",
-    "scope": "Public repositories and their default branches only. Open pull requests are reported as open, never as shipped."
+    "scope": "Hero and terminal facts from public repositories. Ecosystem products (including name-only private entries) and their audit live in registry/products.json. Open pull requests are reported as open, never as shipped."
   },
   "identity": {
     "brand": "YEONSIK"
@@ -21,52 +21,6 @@
       {"cmd": "cat ~/focus", "out": [[["local-first · personal data · cross-platform", "dim"]]]}
     ]
   },
-  "ecosystem": {
-    "name": "SOMA",
-    "label": "Personal Ecosystem",
-    "products": [
-      {
-        "id": "TERON",
-        "brand": "TERON",
-        "category": "Fitness",
-        "repo": "Yeon-sik/TERON",
-        "platforms": ["Android", "iOS"],
-        "membership": {"status": "confirmed", "evidence": "https://github.com/Yeon-sik/TERON#readme"}
-      },
-      {
-        "id": "COTEK",
-        "brand": "COTEK",
-        "category": "Personal OS",
-        "repo": "Yeon-sik/COTEK",
-        "platforms": ["Windows"],
-        "membership": {"status": "pending", "evidence": "https://github.com/Yeon-sik/COTEK/pull/53"}
-      }
-    ]
-  },
-  "connected": [
-    {
-      "id": "PRIC",
-      "brand": "PRIC",
-      "category": "Price tracking",
-      "repo": "Yeon-sik/PRIC",
-      "platforms": ["Web", "Android"],
-      "relation_evidence": "https://github.com/Yeon-sik/PRIC#readme"
-    },
-    {
-      "id": "PARSE",
-      "brand": "PARSE",
-      "category": "Data extraction",
-      "repo": "Yeon-sik/PARSE",
-      "platforms": ["Android", "Desktop"],
-      "relation_evidence": "https://github.com/Yeon-sik/PARSE#readme"
-    }
-  ],
-  "integrations": [
-    {"from": "TERON", "to": "COTEK", "label": "workout summary v2", "evidence": "https://github.com/Yeon-sik/TERON#three-external-connection-boundaries"},
-    {"from": "PRIC", "to": "TERON", "label": "product identity", "evidence": "https://github.com/Yeon-sik/TERON#three-external-connection-boundaries"},
-    {"from": "PARSE", "to": "PRIC", "label": "receipt.v2 · purchase v4", "evidence": "https://github.com/Yeon-sik/PARSE#현재-증거-경계"},
-    {"from": "PARSE", "to": "TERON", "label": "nutrition label", "evidence": "https://github.com/Yeon-sik/PARSE#현재-증거-경계"}
-  ],
   "design": {
     "themes": {
       "dark": {
@@ -84,14 +38,12 @@
       "pitch": 8, "dot": 7, "panel_pad": 8, "radius": 10
     },
     "diagram": {
-      "$comment": "Card slots are [column, row]; route points and label positions are in the 760 x 500 diagram space.",
-      "slots": {"COTEK": [0, 0], "TERON": [1, 0], "PARSE": [0, 1], "PRIC": [1, 1]},
-      "routes": {
-        "TERON->COTEK": {"points": [[506, 144], [258, 144]], "label": [382, 132, "middle"]},
-        "PRIC->TERON": {"points": [[660, 330], [660, 205]], "label": [650, 300, "end"]},
-        "PARSE->PRIC": {"points": [[254, 400], [504, 400]], "label": [380, 388, "middle"]},
-        "PARSE->TERON": {"points": [[200, 330], [200, 272], [560, 272], [560, 205]], "label": [380, 262, "middle"]}
-      }
+      "$comment": "Layout of the SOMA diagram; products and relations come from registry/products.json. The domain row keeps registry order: related neighbours get room for their label, other relations in the row run over it as arcs. Each utility row lists cards that span from one point of the cards above to another ([id, fraction of that card's width]). A line runs straight up where its two cards overlap, otherwise along a lane in the channel. stem = dotted line from COTEK to the COTEK layer box; channel = space above each utility row for lines and labels.",
+      "width": 1000, "pad": 16, "gap": 18, "wide_width": 380, "stem": 28, "channel": 84,
+      "utility_rows": [
+        [{"id": "PRIC", "from": ["LATO", -0.15], "to": ["LATO", 1.15]},
+         {"id": "PARSE", "from": ["LUCA", -0.3], "to": ["LUCA", 1]}]
+      ]
     },
     "layouts": {
       "desktop": {"width": 1200, "pad": 24, "inner_pad": 16, "font_size": 26, "line_height": 40},
