@@ -1,0 +1,44 @@
+{
+  "$comment": "Single source for the SOMA ecosystem diagram and the README repository links. Edit this file, then run: python scripts/generate-profile.py. This repository is public: private entries carry only a name, role, visibility and status (no repository path, link, description or code detail).",
+  "schema_version": 1,
+  "audit": {
+    "date": "2026-12-19",
+    "timezone": "Asia/Seoul",
+    "sources": "Visibility from the account's GitHub repository list; tiers and roles from the SOMA product registry (policy v2); status from each repository's default branch and the SOMA roadmap. Status describes development, not a release or deployment guarantee."
+  },
+  "ecosystem": {
+    "name": "SOMA",
+    "label": "Personal Ecosystem"
+  },
+  "fields": {
+    "tier": "hub (SOMA itself) | integration (L1) | domain (L2 peer apps, inside the COTEK layer) | utility (independent data tools, outside the COTEK layer). Order inside the domain tier is the left-to-right order on the diagram; the utility rows are placed by design.diagram.utility_rows in data/profile.json.",
+    "visibility": "public (solid border, GitHub link) | private (dashed border, lock, no link) | null (planned, no repository yet)",
+    "status": "active | in_development | planned (faint dashed border, PLANNED)",
+    "showcase": "false hides the entry from the diagram and the README",
+    "membership": "Every showcased domain product belongs to the integration layer (COTEK). It is drawn as a dotted box around the domain apps with no arrowheads: COTEK can integrate the apps, but no app needs COTEK to run. It is not listed under relations.",
+    "relations": "kind data (dashed accent arrow; direction forward = from -> to, both = two-way) | derived (solid open arrow: the to app is split out of the from app). status implemented (verified in the repositories' code) | planned (faint, labelled PLANNED). planned_label names the part of an implemented data flow that is still planned. evidence is optional and must point into a public repository; a relation verified only in private code has none."
+  },
+  "products": [
+    {"id": "SOMA", "name": "SOMA", "tier": "hub", "role": "architecture · design · data standards", "visibility": "private", "status": "active", "showcase": true},
+    {"id": "COTEK", "name": "COTEK", "tier": "integration", "role": "Personal OS · service integration", "visibility": "public", "status": "active", "showcase": true, "repo": "Yeon-sik/COTEK", "platforms": ["Windows"], "note": "rebrand in review", "evidence": "https://github.com/Yeon-sik/COTEK/pull/53"},
+    {"id": "NUTRITION", "name": "Nutrition", "aka": "working name", "tier": "domain", "role": "Meal tracking", "visibility": null, "status": "planned", "showcase": true},
+    {"id": "TERON", "name": "TERON", "tier": "domain", "role": "Fitness", "visibility": "public", "status": "active", "showcase": true, "repo": "Yeon-sik/TERON", "platforms": ["Android", "iOS"], "evidence": "https://github.com/Yeon-sik/TERON#readme"},
+    {"id": "LATO", "name": "LATO", "tier": "domain", "role": "Sleep journal", "visibility": "private", "status": "in_development", "showcase": true},
+    {"id": "TALA", "name": "TALA", "aka": "HealthTrace", "tier": "domain", "role": "Health data", "visibility": "private", "status": "active", "showcase": true},
+    {"id": "LUCA", "name": "LUCA", "aka": "CashOS", "tier": "domain", "role": "Finance", "visibility": "private", "status": "active", "showcase": true},
+    {"id": "PRIC", "name": "PRIC", "aka": "PriceTrace", "tier": "utility", "role": "Products · prices", "visibility": "public", "status": "active", "showcase": true, "repo": "Yeon-sik/PRIC", "platforms": ["Web", "Android"], "evidence": "https://github.com/Yeon-sik/PRIC#readme"},
+    {"id": "PARSE", "name": "PARSE", "tier": "utility", "role": "Data extraction", "visibility": "public", "status": "active", "showcase": true, "repo": "Yeon-sik/PARSE", "platforms": ["Android", "Desktop"], "evidence": "https://github.com/Yeon-sik/PARSE#readme"}
+  ],
+  "relations": [
+    {"from": "TERON", "to": "NUTRITION", "kind": "derived", "status": "planned"},
+    {"from": "TERON", "to": "TALA", "kind": "data", "direction": "forward", "status": "implemented", "label": "diet", "planned_label": "workouts · body"},
+    {"from": "NUTRITION", "to": "TALA", "kind": "data", "direction": "forward", "status": "planned", "label": "food intake"},
+    {"from": "PRIC", "to": "TERON", "kind": "data", "direction": "forward", "status": "implemented", "label": "products · menus", "evidence": "https://github.com/Yeon-sik/TERON/blob/main/app/src/main/java/com/yeonsik/fitnessapp/integration/pricetrace/ProductReadV1Client.java"},
+    {"from": "PRIC", "to": "NUTRITION", "kind": "data", "direction": "forward", "status": "planned", "label": "food products"},
+    {"from": "PRIC", "to": "TALA", "kind": "data", "direction": "forward", "status": "implemented", "label": "supplements"},
+    {"from": "TALA", "to": "LATO", "kind": "derived", "status": "implemented"},
+    {"from": "PARSE", "to": "LUCA", "kind": "data", "direction": "forward", "status": "implemented", "label": "receipts", "evidence": "https://github.com/Yeon-sik/PARSE/blob/main/core/src/main/java/com/pricetrace/receiptocr/pricetrace/CashOsReceiptGateway.kt"},
+    {"from": "PARSE", "to": "PRIC", "kind": "data", "direction": "forward", "status": "implemented", "label": "purchases", "evidence": "https://github.com/Yeon-sik/PARSE/blob/main/core/src/main/java/com/pricetrace/receiptocr/pricetrace/PriceObservationGateway.kt"},
+    {"from": "PRIC", "to": "LUCA", "kind": "data", "direction": "both", "status": "implemented", "label": "price · spend", "evidence": "https://github.com/Yeon-sik/PRIC/blob/main/src/lib/supabase/cashos-client.ts"}
+  ]
+}

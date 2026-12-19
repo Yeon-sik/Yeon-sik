@@ -1,6 +1,7 @@
 # Generated profile files are compared byte-for-byte by scripts/generate-profile.py --check.
 assets/*.svg text eol=lf
 data/* text eol=lf
+registry/* text eol=lf
 scripts/*.py text eol=lf
 README.md text eol=lf
 assets/mascot/*.svg text eol=lf

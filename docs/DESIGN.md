@@ -1,31 +1,32 @@
 # YEONSIK 프로필 디자인 노트
 
-GitHub 프로필 README(`Yeon-sik/Yeon-sik`)의 브랜드·애니메이션·생성 구조를 설명한다. 사실 정보는 [`data/profile.json`](../data/profile.json), 시각 표현은 [`scripts/generate-profile.py`](../scripts/generate-profile.py)가 소유한다. README와 SVG를 손으로 고치지 않고 데이터를 고친 뒤 다시 생성한다.
+GitHub 프로필 README(`Yeon-sik/Yeon-sik`)의 브랜드·애니메이션·생성 구조를 설명한다. 생태계 제품 정보는 [`registry/products.json`](../registry/products.json), 그 밖의 프로필 정보는 [`data/profile.json`](../data/profile.json), 시각 표현은 [`scripts/generate-profile.py`](../scripts/generate-profile.py)가 소유한다. README와 SVG를 손으로 고치지 않고 데이터를 고친 뒤 다시 생성한다.
 
 ## 1. 방향
 
 - **그림 두 장으로 끝나는 프로필.** README는 위에서부터 다음 두 그림과 저장소 링크 한 줄만 둔다. 설명 문단·표·배지·통계 카드는 두지 않는다.
   1. LED 히어로: 진돗개 마스코트와 `YEONSIK` 로고가 한 줄로 놓인 LED 보드 하나 + 짧은 터미널 로그
-  2. SOMA 생태계 다이어그램
+  2. SOMA 생태계 아키텍처 다이어그램 (SOMA → COTEK → 분야별 앱, 공개 여부·개발 상태 표시)
 - **Retro-futuristic terminal × LED dot matrix.**
   - 마스코트와 로고는 같은 격자 간격·같은 점 크기를 쓰는 하나의 큰 도트판이다. GitHub 컨트리뷰션 그래프처럼 꺼진 점이 보드 전체를 채우고, 켜진 점이 그림과 글자를 만든다.
   - 왼쪽의 진돗개(원본 앱 아이콘에서 변환)가 무작위 점등과 스캔 웨이브를 거쳐 먼저 나타난다.
   - 그 뒤 오른쪽의 `YEONSIK` 로고가 왼쪽에서 오른쪽으로 한 번 켜진다.
   - 같은 SVG 안의 터미널이 두 줄을 출력한 뒤 멈춘다.
 - **절제.** 네온 glow·그라데이션·이모지를 쓰지 않는다. 강조색은 마젠타 하나다.
-- **근거 우선.** 다이어그램의 소속·연동은 `profile.json`의 공개 근거 링크를 따른다. 열린 PR은 "in review"로만 표시한다.
+- **근거 우선.** 다이어그램의 계층·역할은 SOMA 제품 레지스트리(정책 v2)를, 공개 여부는 GitHub 저장소 목록을, 앱 사이 관계의 방향·구현 여부는 각 저장소 코드를 따른다(근거 링크는 공개 저장소만). 열린 PR은 "in review"로만 표시한다.
 
 ## 2. 파일 구조
 
 ```text
 README.md                  profile:* 마커 안의 생성 블록 (hero, ecosystem)
-data/profile.json          마스코트 격자 경로·터미널 문구·제품·연동·근거 링크·디자인 토큰·모션 타이밍 (유일한 편집 지점)
+registry/products.json     SOMA 생태계 제품·계층·공개 여부·개발 상태·노출 여부·앱 사이 관계 (다이어그램과 README 링크의 단일 소스)
+data/profile.json          마스코트 격자 경로·터미널 문구·디자인 토큰·다이어그램 레이아웃·모션 타이밍
 data/pixel-font.json       LED 로고 비트맵 폰트 (16행)
 scripts/generate-profile.py  결정적 생성기 (Python 표준 라이브러리만 사용)
 assets/hero-{dark,light}.svg          데스크톱 히어로 (애니메이션)
 assets/hero-mobile-{dark,light}.svg   600px 이하 화면용 히어로 (애니메이션)
 assets/hero-static.svg                애니메이션 없는 최종 프레임 (img 기본값)
-assets/ecosystem-{dark,light}.svg     SOMA 소속·데이터 연동 다이어그램 (정적)
+assets/ecosystem-{dark,light}.svg     SOMA 생태계 아키텍처 다이어그램 (정적, 10장)
 assets/mascot/                        원본 진돗개 이미지, LED 도트 매트릭스 변환본(SVG), 히어로 보드가 읽는 격자 데이터 led-grid-{64,96,128}.json (9장 참고)
 scripts/generate-mascot.py            마스코트 변환기 (Pillow·NumPy, scripts/requirements-mascot.txt)
 previews/                             마스코트 비교 이미지·애니메이션 GIF
@@ -108,15 +109,16 @@ README는 `<picture>`로 네 가지 히어로 중 하나를 고른다. 네 파�
 <img src="./assets/hero-static.svg" ...>
 ```
 
-데스크톱 히어로(1200px 폭)는 터미널 글자를 26px로 그려 README 폭(약 800px)에서 다이어그램 글자와 비슷한 약 17px로 보인다. 모바일 히어로(616px 폭)는 같은 터미널을 390px 화면에서 약 11px로 보여 준다. 두 레이아웃의 LED 보드는 같은 236 x 68 격자를 폭에 맞춰 줄인 것이라, 모바일에서는 셀 간격이 약 1.3px로 작아져 격자보다 그림으로 읽힌다. 터미널 한 줄은 모바일 기준 45열을 넘으면 생성이 실패한다. 다이어그램은 760px 폭 하나이며 README 폭에 맞춰 늘거나 줄어든다.
+데스크톱 히어로(1200px 폭)는 터미널 글자를 26px로 그려 README 폭(약 800px)에서 다이어그램 글자와 비슷한 약 17px로 보인다. 모바일 히어로(616px 폭)는 같은 터미널을 390px 화면에서 약 11px로 보여 준다. 두 레이아웃의 LED 보드는 같은 236 x 68 격자를 폭에 맞춰 줄인 것이라, 모바일에서는 셀 간격이 약 1.3px로 작아져 격자보다 그림으로 읽힌다. 터미널 한 줄은 모바일 기준 45열을 넘으면 생성이 실패한다. 다이어그램은 1000px 폭 하나이며 README 폭에 맞춰 줄어든다(약 830px에서 카드 역할 글자가 약 12.5px).
 
 ## 8. 수정 방법
 
 | 바꾸려는 것 | 수정 위치 |
 | --- | --- |
 | 터미널 문구 | `profile.json` → `terminal.blocks` (모바일 45열 초과 시 생성 실패) |
-| 제품 이름·분류·플랫폼·소속 상태 | `profile.json` → `ecosystem.products`, `connected` |
-| 연동 관계 | `profile.json` → `integrations` (다이어그램 경로는 `design.diagram.routes`) |
+| 생태계 제품 추가·상태 변경 | `registry/products.json` → `products` (10장). 좌표는 필요 없다 |
+| 앱 사이 관계 | `registry/products.json` → `relations` (선 종류·경로는 자동 계산, 10장) |
+| 다이어그램 크기·간격 | `profile.json` → `design.diagram` |
 | 색 | `profile.json` → `design.themes` |
 | 속도·타이밍 | `profile.json` → `design.motion` |
 | 로고 | `identity.brand` (필요한 글리프가 `pixel-font.json`에 없으면 생성 실패). 크기·색은 `design.board.logo_scale`, `logo` |
@@ -243,9 +245,119 @@ python scripts/generate-mascot.py --check
 
 마스코트 그림을 다시 만들면(`generate-mascot.py`) 격자 JSON이 바뀌므로 프로필 생성기도 다시 실행해야 한다. `python scripts/generate-profile.py --check`가 히어로가 낡았는지 알려 준다.
 
-## 10. 공개 정보 원칙
+## 10. SOMA 생태계 다이어그램
 
-- 공개 저장소의 기본 브랜치만 근거로 쓴다. 비공개 저장소는 이름·존재·설명·링크를 모두 적지 않는다.
-- 공개 문서에 있어도 비공개 저장소에만 존재하는 서비스·정책 저장소는 언급하지 않는다.
+`registry/products.json`이 다이어그램과 README 저장소 링크의 단일 소스다. 생성기가 카드 위치와 선 경로를 계산하므로 제품을 추가하거나 상태를 바꿀 때 좌표를 고치지 않는다. utility 줄만 `profile.json`의 `design.diagram.utility_rows`에서 위 카드 기준의 상대 위치로 정한다.
+
+### 계층
+
+| 줄 | `tier` | 제품 | 의미 |
+| --- | --- | --- | --- |
+| 맨 위 | `hub` | SOMA | 아키텍처·디자인·데이터 표준을 관리하는 중앙 허브. 마젠타 프레임(생태계 범위)의 윗변에 걸친다 |
+| 프레임 안 1 | `integration` | COTEK | L1 개인 OS·서비스 통합 |
+| 프레임 안 2 (점선 상자) | `domain` | Nutrition, TERON, LATO, TALA, LUCA | L2 분야별 앱. 모두 COTEK 통합 계층(점선 상자)에 속하지만 각자 독립 실행된다 |
+| 프레임 안 3 | `utility` | PRIC, PARSE | 데이터 유틸리티 줄. 두 카드는 같은 폭이다. PRIC(상품·가격 참조 지점)는 LATO 아래 가운데, PARSE(영수증·성분표 추출)는 LUCA 아래에 놓인다 |
+
+- domain 줄의 순서는 레지스트리 순서다. 파생 앱을 부모 왼쪽에 붙여 `Nutrition ← TERON`, `LATO ← TALA` 두 쌍으로 두고, 구매·가격 쪽 LUCA를 오른쪽 끝에 둔다.
+- 같은 줄의 이웃끼리 관계는 카드 사이를 곧게 잇고, 간격은 선과 라벨이 들어가도록 넓어진다. 이웃이 아닌 관계(TERON → TALA, Nutrition → TALA)는 카드 위로 넘어가는 아치로 그리며, 감싸는 아치가 더 높다. 아치가 서로 일부만 겹치면 교차하므로 생성이 실패한다.
+- utility 카드는 `{"id", "from": [위 카드 id, 폭 비율], "to": [...]}`로 양 끝을 정한다. 예: PRIC는 LATO 폭의 -15%~115%, PARSE는 LUCA 폭의 -30%~100%(둘 다 domain 카드 폭의 1.3배). 위아래 카드가 겹치고 사이에 다른 카드가 없으면 곧은 세로선으로 잇는다. 아니면 아래 카드 위쪽에서 올라가 통로(lane)를 따라 옆으로 간 뒤 대상 카드 아래로 들어간다. 선은 대상 순서대로 아래 카드를 떠나고, 같은 쪽에서는 먼 대상이 낮은 통로를 써서 서로 교차하지 않는다. 대상 카드에는 먼 쪽 끝으로 들어가되, 그 통로가 곧은 세로선을 가로지르거나 다른 화살촉과 28px 안으로 붙으면 다음 자리를 쓴다. 같은 줄 utility 카드가 겹치면 생성이 실패한다.
+- 카드 폭은 domain 카드 5장이 1000px에 들어가는 크기라, domain 앱이 6개가 되면 "too wide" 오류가 난다. 그때는 `design.diagram.width`를 넓히거나 역할 문구를 줄인다.
+- 프레임 캡션은 SOMA의 역할인 "shared architecture · design · data standards"다.
+
+### COTEK은 실행 의존성이 아니다
+
+- SOMA 정책은 "COTEK은 각 앱이 승인한 요약(projection)을 읽는다", "어느 앱도 다른 앱이 설치되어 있어야 핵심 기능이 동작하는 구조가 아니다"이다.
+- 그래서 COTEK과 L2 앱의 소속은 L2 앱을 감싸는 흐린 점선 상자("COTEK layer")와 COTEK에서 내려오는 점선으로만 그리고, 화살표를 쓰지 않는다. 범례는 "COTEK layer · apps run on their own"이다. 소속은 `tier: domain`에서 자동으로 나오며 `relations`에 적지 않는다.
+- PRIC·PARSE는 상자 밖에 둔다. 앱 사이 선이 상자 테두리를 지나는 것은 교차로 보지 않지만, 라벨은 테두리에 닿지 않게 놓는다.
+
+### 관계 선
+
+| 종류 | `relations` 값 | 선 | 뜻 |
+| --- | --- | --- | --- |
+| 소속 | (자동, `tier: domain`) | 흐린 점선 상자, 화살표 없음 | COTEK 통합 계층에 속한다. 실행 의존성이 아니다 |
+| 파생 | `kind: derived` | 흐린 실선 + 속이 빈 삼각형 | `to` 앱이 `from` 앱에서 분리되었다 |
+| 데이터 흐름 | `kind: data`, `direction: forward` | 마젠타 점선 + 채운 화살표 | `from` → `to`로 데이터가 간다 |
+| 양방향 연계 | `kind: data`, `direction: both` | 마젠타 점선 + 양끝 화살표 | 두 앱이 서로의 데이터를 쓴다 |
+| 미구현 | `status: planned` | 같은 선을 흐리게 + 라벨 끝 `PLANNED` | 계획만 있고 코드가 없다. 범례에 `PLANNED link`가 생긴다 |
+| 일부 미구현 | `planned_label` | 구현된 선 그대로, 라벨 뒤에 흐린 굵은 글씨로 `· <범위> PLANNED` | 구현된 데이터 흐름 중 아직 없는 범위 |
+
+- 같은 두 앱 사이에는 관계를 하나만 둔다(양방향은 `direction: both`). SOMA(hub)는 표준이라 관계의 끝이 될 수 없다.
+- 계획 단계 앱이 끝에 있으면 관계도 `planned`여야 한다.
+- 생성기는 모든 선의 교차와, 라벨이 카드·다른 라벨·다른 선(10px 이내)·상자 테두리·프레임과 겹치는지를 검사해 실패시킨다. 세로선 라벨은 선이 도착하는 위쪽 끝부터 아래로, 카드 바깥쪽 면을 먼저 시도해 빈자리에 놓는다.
+
+### 관계 검증 (2026-12-19, 각 저장소 기본 브랜치 코드)
+
+| 관계 | 그린 방향 | 코드에서 확인한 것 | 공개 근거 |
+| --- | --- | --- | --- |
+| TERON → Nutrition 파생 | PLANNED | Nutrition은 저장소가 없는 계획 앱. SOMA 정책이 TERON의 식단 기능(Diet Journal·영양 카탈로그)을 분리해 독립 앱으로 만들고, 검증된 전환 전까지 TERON이 식단 데이터의 주인이라고 정한다 | 없음(SOMA 비공개) |
+| TERON → TALA `diet` | 단방향, 일부 PLANNED | TALA가 TERON 서버의 식사 기록을 읽기 전용으로 가져오고 TERON 백업 JSON도 읽는다. 상품 영양 정보도 TERON이 공개하는 영양 API에서 읽는다. 운동·신체 데이터를 TALA로 보내는 코드는 없어 `workouts · body PLANNED`로 표시했다. TALA가 TERON에 쓰는 코드는 없다 | 없음(TALA 비공개) |
+| Nutrition → TALA `food intake` | PLANNED | Nutrition이 아직 없다 | — |
+| PRIC → TERON `products · menus` | 단방향 | TERON이 PRIC의 상품 조회(product-read v1)와 식당 메뉴 조회 API를 읽기 전용으로 호출한다 | TERON `ProductReadV1Client.java` |
+| PRIC → Nutrition `food products` | PLANNED | SOMA 정책상 Nutrition은 PRIC의 상품·식당·메뉴 ID를 참조할 예정. 구현 없음 | — |
+| PRIC → TALA `supplements` | 단방향 | TALA가 영양제를 고를 때 PRIC 상품 조회 API로 검색하고 상품 이미지를 읽는다. PRIC가 TALA 데이터를 읽는 코드는 없다(PRIC 정보함은 수동 참조 링크만 둔다) | 없음(TALA 비공개) |
+| TALA → LATO 파생 | 단방향 | LATO는 TALA 워크스페이스 안의 별도 앱으로, 수면 패키지를 공유하고 HealthTrace 수면 기록을 이전한다 | 없음(TALA 비공개) |
+| PARSE → LUCA `receipts` | 단방향 | 사용자가 확인한 영수증만 CashOS 원장에 기록한다 | PARSE `CashOsReceiptGateway.kt` |
+| PARSE → PRIC `purchases` | 단방향 | 영수증 품목을 가격 관측·상품 식별로 보낸다 | PARSE `PriceObservationGateway.kt` |
+| PRIC ↔ LUCA `price · spend` | 양방향 | PRIC가 CashOS의 식당·메뉴·결제 금액을 읽기 전용으로 불러오고, LUCA는 영수증 품목·판매처를 PRIC 상품·판매처 화면으로 잇는다 | PRIC `cashos-client.ts` |
+
+- PRIC의 실제 지원 범위: 상품·매장·식당·메뉴의 정체성(ID)과 가격, 영양제를 포함한 상품 검색, 병원·약국 장소. 상품 영양 성분 값은 PRIC가 아니라 TERON의 영양 API가 PRIC 상품 ID에 붙여 공개한다. 그래서 PRIC 카드 역할을 "Products · prices"로 적었다.
+- 요청서와 다른 점: "TALA ↔ PRIC"는 코드상 PRIC → TALA 단방향이다. "TERON → TALA 운동·식단·신체" 중 운동·신체는 구현되지 않아 PLANNED로 표시했다.
+- 코드에는 있지만 그리지 않은 연동: TERON → COTEK(운동 요약), PARSE → TERON(영양 성분표). 그리려면 `relations`에 추가한다.
+
+### 카드 표현
+
+| 상태 | 테두리 | 표시 | 링크 |
+| --- | --- | --- | --- |
+| `visibility: public` | 실선 | 오른쪽 위 바깥 링크 아이콘 | README 아래 링크 줄에 GitHub 링크 |
+| `visibility: private` | 점선 | 오른쪽 위 자물쇠 | 없음 |
+| `status: planned` | 흐린 점선(불투명도 0.6) | `PLANNED` | 없음 |
+
+- 개발 상태는 카드 아래 줄에 따로 쓴다: `active`(채운 점), `in development`(빈 점), `PLANNED`(점선 원). 공개 여부(테두리)와 개발 상태(아래 줄)를 섞지 않는다.
+- 각 카드에는 SVG `<title>`(이름·역할·공개 여부·상태)이 있고, 전체 `<desc>`와 README `alt`에도 같은 정보가 글로 들어간다.
+- SVG가 `<img>`로 표시되므로 SVG 안의 링크는 GitHub에서 눌리지 않는다. 링크는 다이어그램 아래 Markdown 줄에 공개 저장소만 넣는다. 생성기의 금지 요소 검사도 SVG 안의 외부 `href`를 막는다.
+
+### 필드
+
+| 필드 | 값 | 비고 |
+| --- | --- | --- |
+| `id`, `name`, `role` | 문자열 | `aka`(옛 이름·가칭), `platforms`, `note`(카드 위 마젠타 메모)는 선택 |
+| `tier` | `hub` / `integration` / `domain` / `utility` | `hub`는 정확히 1개, `integration`은 최대 1개 |
+| `visibility` | `public` / `private` | `planned`이고 저장소가 없으면 `null` |
+| `status` | `active` / `in_development` / `planned` | 개발 상태. 배포·릴리스 보증이 아니다 |
+| `showcase` | `true` / `false` | `false`면 다이어그램과 README에서 뺀다 |
+| `repo`, `evidence` | `Yeon-sik/<이름>`, 공개 URL | 공개 제품만. 비공개·계획 제품에 넣으면 생성이 실패한다 |
+
+관계(`relations`)는 `from`, `to`, `kind`(`data`/`derived`), `direction`(`forward`/`both`, 기본 `forward`), `status`(`implemented`/`planned`), `label`(데이터 흐름은 필수), `planned_label`(구현된 데이터 흐름의 미구현 범위, 선택), `evidence`(선택)를 가진다. `evidence`는 레지스트리에 공개로 등록된 저장소 안이어야 하며, 비공개 코드에서만 확인한 관계는 링크 없이 둔다.
+
+### 제품 추가·변경 예
+
+```json
+{"id": "NOVA", "name": "NOVA", "tier": "domain", "role": "Habits",
+ "visibility": "private", "status": "in_development", "showcase": true}
+```
+
+1. `products`의 원하는 위치에 넣는다(같은 tier 안의 순서 = 화면 순서).
+2. 공개로 바뀌면 `visibility`를 `public`으로 바꾸고 `repo`를 넣는다. 링크 줄에 자동으로 추가된다.
+3. `python scripts/generate-profile.py`를 실행한다. 글자가 카드보다 길거나 비공개 항목에 링크가 있으면 이유와 함께 생성이 멈춘다.
+
+### 현재 값의 근거 (2026-12-19)
+
+| 제품 | 공개 여부 | 상태 | 근거 |
+| --- | --- | --- | --- |
+| SOMA | private | active | 정책·레지스트리·계약 저장소 |
+| COTEK | public | active | 공개 저장소. 리브랜드 PR #53은 열린 상태라 "rebrand in review" |
+| TERON | public | active | 공개 저장소 |
+| TALA (HealthTrace) | private | active | 비공개 저장소, 기본 브랜치에 앱 기능 존재 |
+| LATO | private | in development | TALA 저장소 안의 별도 앱. SOMA 로드맵의 LATO First 트랙 진행 중 |
+| LUCA (CashOS) | private | active | 비공개 저장소, 기본 브랜치에 앱 기능 존재 |
+| Nutrition | 저장소 없음 | planned | SOMA 정책 v2의 계획 제품(가칭, 공식 이름 미정) |
+| PARSE | public | active | 공개 저장소 |
+| PRIC (PriceTrace) | public | active | 공개 저장소, GitHub Pages 배포 |
+
+## 11. 공개 정보 원칙
+
+- 이 저장소는 공개다. 비공개 저장소는 제품 이름·역할·공개 여부·개발 상태만 적는다. 저장소 경로, 링크, 설명, 코드, 계약 상세, 인프라 정보는 적지 않는다. 생성기가 비공개 항목의 `repo`·`evidence`·`platforms`를 거부한다.
+- 2026-12-19 이전에는 비공개 저장소를 아예 언급하지 않았다. SOMA 생태계 전체를 보여 주기 위해 위 범위로 바꿨다.
+- 관계 라벨은 몇 단어의 일반 명칭(`meals`, `receipts`)만 쓴다. 계약 이름, 테이블, 파일 경로, 버전은 적지 않는다. 근거 링크는 공개 저장소 안만 허용한다.
 - 저장소 링크는 리다이렉트가 아니라 현재 이름(`TERON`, `COTEK`, `PRIC`, `PARSE`)을 쓴다. `receipt.v2` 같은 기술 식별자·계약 이름은 브랜드명으로 바꾸지 않는다.
 - 구현·테스트·실기기 확인·배포·열린 PR을 구분한다.
